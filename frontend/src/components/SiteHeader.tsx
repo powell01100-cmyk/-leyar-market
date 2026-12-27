@@ -309,13 +309,14 @@ function CartSheet() {
       })
       .catch(() => {});
   }, [open]);
-  useEffect(() => {
+   useEffect(() => {
     if (user && mode === "ONLINE" && !canUsePos) {
       setCustomerName((prev) => prev || user.fullName || "");
       setPhone((prev) => prev || user.phone || "");
       setAddress((prev) => prev || user.address || "");
     }
   }, [user, mode, canUsePos]);
+
 
 
   const handleBarcodeScan = (e: React.FormEvent) => {
