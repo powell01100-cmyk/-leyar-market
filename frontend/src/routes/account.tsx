@@ -114,7 +114,8 @@ function Account() {
     } catch {}
 
     try {
-      const listRes = await fetch("/api/listings?all=1");
+      const listRes = await fetch("https://leyar-market-api.onrender.com/api/
+listings?all=1");
       const listData = await listRes.json();
       if (Array.isArray(listData)) {
         setMyListings(listData.filter((item: MyListing) => item.phone === identifier));
@@ -168,7 +169,8 @@ function Account() {
     setLoading(true);
     try {
       if (mode === "forgot") {
-        const res = await fetch("/api/users/forgot-password", {
+        const res = await fetch("https://leyar-market-api.onrender.com/api/
+users/forgot-password", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ username: cleanIdentifier }),
@@ -187,7 +189,9 @@ function Account() {
         return;
       }
 
-      const url = mode === "login" ? "/api/users/login" : "/api/users/register";
+      const url = mode === "login" ? "https://leyar-market-api.onrender.com/api/
+users/login" : "https://leyar-market-api.onrender.com/api/
+users/register";
       const payload =
         mode === "login"
           ? { username: cleanIdentifier, password }
@@ -223,7 +227,9 @@ function Account() {
     setError("");
     setLoading(true);
     try {
-      const baseEndpoint = portal === "accountant" ? "/api/accountants" : "/api/brokers";
+      const baseEndpoint = portal === "accountant" ? "https://leyar-market-api.onrender.com/api/
+accountants" : "https://leyar-market-api.onrender.com/api/
+brokers";
       const url = mode === "register" ? `${baseEndpoint}/register` : `${baseEndpoint}/login`;
       const res = await fetch(url, {
         method: "POST",
@@ -265,7 +271,8 @@ function Account() {
   const handleToggleMyListing = async (item: MyListing) => {
     const nextStatus = item.status === "sold" ? "active" : "sold";
     try {
-      const res = await fetch("/api/listings/status", {
+      const res = await fetch("https://leyar-market-api.onrender.com/api/
+listings/status", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

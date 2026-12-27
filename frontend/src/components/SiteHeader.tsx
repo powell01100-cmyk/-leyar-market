@@ -53,7 +53,8 @@ function Ticker() {
 
   useEffect(() => {
     const loadPrices = () => {
-      fetch("/api/ticker")
+      fetch("https://leyar-market-api.onrender.com/api/
+ticker")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {
@@ -219,7 +220,8 @@ function CartSheet() {
   const fetchOnlineOrdersList = async () => {
     setLoadingOrders(true);
     try {
-      const res = await fetch("/api/orders");
+      const res = await fetch("https://leyar-market-api.onrender.com/api/
+orders");
       const data = await res.json();
       if (Array.isArray(data)) {
         setOnlineOrders(data);
@@ -236,7 +238,8 @@ function CartSheet() {
 
   const handleVerifyOrder = async (orderId: number, status: "verified" | "rejected") => {
     try {
-      const res = await fetch("/api/orders/verify", {
+      const res = await fetch("https://leyar-market-api.onrender.com/api/
+orders/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: orderId, status }),
@@ -300,7 +303,8 @@ function CartSheet() {
   // Admin သိမ်းဆည်းထားသော QR Code နှင့် Pay အကောင့်များ လှမ်းယူခြင်း
   useEffect(() => {
     if (!open) return;
-    fetch("/api/shop-info")
+    fetch("https://leyar-market-api.onrender.com/api/
+shop-info")
       .then((r) => r.json())
       .then((data) => {
         if (Array.isArray(data?.paymentAccounts) && data.paymentAccounts.length > 0) {
@@ -351,7 +355,8 @@ function CartSheet() {
     try {
       const formData = new FormData();
       formData.append("image", file);
-      const res = await fetch("/api/upload", { method: "POST", body: formData });
+      const res = await fetch("https://leyar-market-api.onrender.com/api/
+upload", { method: "POST", body: formData });
       const data = await res.json();
       if (res.ok && data.success && data.imagePath) {
         setPaymentSlipUrl(data.imagePath);
@@ -384,7 +389,8 @@ function CartSheet() {
 
     setOrdering(true);
     try {
-      const res = await fetch("/api/orders", {
+      const res = await fetch("https://leyar-market-api.onrender.com/api/
+orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
