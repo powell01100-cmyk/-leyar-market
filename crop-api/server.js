@@ -76,6 +76,11 @@ const defaultData = {
 
 let memoryCache = JSON.parse(JSON.stringify(defaultData));
 
+
+
+
+
+
 async function initMongo() {
   try {
     await client.connect();
@@ -86,12 +91,21 @@ async function initMongo() {
       memoryCache = {
         ...JSON.parse(JSON.stringify(defaultData)),
         ...doc.data,
-        listings: doc.data.listings && doc.data.listings.length > 0 ? doc.data.listings : defaultData.listings,
-        products: doc.data.products && doc.data.products.length > 2 ? doc.data.products : defaultData.products,
-        ticker: doc.data.ticker && doc.data.ticker.length > 6 ? doc.data.ticker : defaultData.ticker,
+        listings:
+          Array.isArray(doc.data.listings) && doc.data.listings.length > 0
+            ? doc.data.listings
+            : defaultData.listings,
+        products:
+          Array.isArray(doc.data.products) && doc.data.products.length > 2
+            ? doc.data.products
+            : defaultData.products,
+        ticker:
+          Array.isArray(doc.data.ticker) && doc.data.ticker.length > 6
+            ? doc.data.ticker
+            : defaultData.ticker,
       };
       await storeCol.updateOne({ _id: "main" }, { $set: { data: memoryCache } }, { upsert: true });
-      console.log("Loaded and seeded data from MongoDB Atlas!");
+      console.log("Seeded full 12 listings & 12 products into MongoDB Atlas!");
     } else {
       await storeCol.updateOne({ _id: "main" }, { $set: { data: memoryCache } }, { upsert: true });
       console.log("Initialized MongoDB Atlas with full default data!");
@@ -101,29 +115,6 @@ async function initMongo() {
   }
 }
 
-
-
-
-async function initMongo() {
-  try {
-    await client.connect();
-    const db = client.db("leyar_market");
-    storeCol = db.collection("app_state");
-    const doc = await storeCol.findOne({ _id: "main" });
-    if (doc && doc.data) {
-      memoryCache = {
-        ...JSON.parse(JSON.stringify(defaultData)),
-        ...doc.data,
-      };
-      console.log("Loaded data from MongoDB Atlas!");
-    } else {
-      await storeCol.updateOne({ _id: "main" }, { $set: { data: memoryCache } }, { upsert: true });
-      console.log("Initialized MongoDB Atlas with default data!");
-    }
-  } catch (err) {
-    console.error("MongoDB connection error:", err.message);
-  }
-}
 
 function readDB() {
   return memoryCache;
