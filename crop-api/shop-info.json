@@ -1,0 +1,87 @@
+{
+  "branches": [
+    {
+      "id": "meiktila",
+      "cityMy": "မိတ္ထီလာ (ပင်မဆိုင်)",
+      "cityEn": "Meiktila (Main)",
+      "addressMy": "ဈေးကြီးအနီး၊ ပြည်ထောင်စုလမ်းမကြီး၊ မိတ္ထီလာမြို့။",
+      "addressEn": "Near Main Market, Union Highway, Meiktila.",
+      "phone": "09 444 812 307",
+      "hoursMy": "နေ့စဉ် နံနက် ၇:၀၀ မှ ညနေ ၆:၀၀ ထိ",
+      "hoursEn": "Daily 7:00 AM – 6:00 PM",
+      "mapQuery": "Meiktila Main Market, Myanmar"
+    },
+    {
+      "id": "mandalay",
+      "cityMy": "မန္တလေး ဆိုင်ခွဲ",
+      "cityEn": "Mandalay Branch",
+      "addressMy": "၇၈ လမ်း နှင့် ၃၅ လမ်းထောင့်၊ မဟာအောင်မြေမြို့နယ်၊ မန္တလေးမြို့။",
+      "addressEn": "Corner of 78th & 35th St, Maha Aung Myay, Mandalay.",
+      "phone": "09 444 812 308",
+      "hoursMy": "နေ့စဉ် နံနက် ၈:၀၀ မှ ညနေ ၆:၀၀ ထိ",
+      "hoursEn": "Daily 8:00 AM – 6:00 PM",
+      "mapQuery": "78th Street Mandalay, Myanmar"
+    },
+    {
+      "id": "taunggyi",
+      "cityMy": "တောင်ကြီး ဆိုင်ခွဲ",
+      "cityEn": "Taunggyi Branch",
+      "addressMy": "ဗိုလ်ချုပ်အောင်ဆန်းလမ်း၊ မြို့မဈေးအနီး၊ တောင်ကြီးမြို့။",
+      "addressEn": "Bogyoke Aung San Road, Near Myoma Market, Taunggyi.",
+      "phone": "09 444 812 309",
+      "hoursMy": "နေ့စဉ် နံနက် ၇:၃၀ မှ ညနေ ၅:၃၀ ထိ",
+      "hoursEn": "Daily 7:30 AM – 5:30 PM",
+      "mapQuery": "Taunggyi Myoma Market, Myanmar"
+    }
+  ],
+  "loginBg": "/uploads/1798191320138.jpg",
+  "loginLogo": "/uploads/1798191320186.jpg",
+  "allowedBrokers": [
+    "powell01100@gmail.com"
+  ],
+  "paymentAccounts": [
+    {
+      "id": "KPAY",
+      "label": "KBZPay",
+      "accountName": "Lèyar Market",
+      "accountPhone": "09 790 001 111",
+      "qrImage": "/uploads/1798258866255.jpg",
+      "color": "bg-[#0054A6] text-white border-[#0054A6]",
+      "badgeText": "KBZ",
+      "badgeBg": "bg-[#0054A6] text-white"
+    },
+    {
+      "id": "WAVEPAY",
+      "label": "WavePay",
+      "accountName": "Lèyar Market",
+      "accountPhone": "09 790 001 111",
+      "qrImage": "/uploads/1798289712726.png",
+      "color": "bg-[#FFD200] text-zinc-950 border-[#FFD200]",
+      "badgeText": "Wave",
+      "badgeBg": "bg-[#FFD200] text-zinc-950"
+    },
+    {
+      "id": "AYAPAY",
+      "label": "AYA Pay",
+      "accountName": "Lèyar Market",
+      "accountPhone": "09 790 001 111",
+      "qrImage": "",
+      "color": "bg-[#D9232E] text-white border-[#D9232E]",
+      "badgeText": "AYA",
+      "badgeBg": "bg-[#D9232E] text-white"
+    },
+    {
+      "id": "CBPAY",
+      "label": "CB Pay",
+      "accountName": "Lèyar Market",
+      "accountPhone": "09 790 001 111",
+      "qrImage": "",
+      "color": "bg-[#007A33] text-white border-[#007A33]",
+      "badgeText": "CB",
+      "badgeBg": "bg-[#007A33] text-white"
+    }
+  ],
+  "allowedAccountants": [
+    "wellknown001100@gmail.com"
+  ]
+}
