@@ -102,6 +102,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
+        { rel: "manifest", href: "/manifest.json" },
       {
         rel: "stylesheet",
         href: appCss,
