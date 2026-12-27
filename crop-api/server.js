@@ -1,5 +1,4 @@
 const express = require("express");
-const sql = require("mssql");
 const cors = require("cors");
 const crypto = require("crypto");
 const multer = require("multer");
@@ -14,781 +13,136 @@ app.use("/uploads", express.static(path.join(__dirname, "public", "uploads")));
 
 const ADMIN_PASSWORD = "admin969024";
 
+// JSON Database စနစ် (SQL Server အစား Render ပေါ်တွင် တိုက်ရိုက်သိမ်းဆည်းရန်)
+const dbFile = path.join(__dirname, "database.json");
+const shopInfoFile = path.join(__dirname, "shop-info.json");
 
-const dbConfig = {
-  user: "sa",
-  password: "789456",
-  server: "POWELL",
-  database: "CropExchangeDB",
-  options: {
-    encrypt: false,
-    trustServerCertificate: true,
-  },
+const defaultData = {
+  ticker: [
+    {
+      id: 1,
+      name: { en: "Black Sesame", my: "နှမ်းနက်" },
+      buyPrice: 9800,
+      buyChange: 1.2,
+      sellPrice: 9900,
+      sellChange: 1.2,
+      price: 9900,
+      unit: "တစ်ပိဿာ",
+      change: 1.2,
+    },
+    {
+      id: 2,
+      name: { en: "White Sesame", my: "နှမ်းဖြူ" },
+      buyPrice: 8900,
+      buyChange: 0.8,
+      sellPrice: 9000,
+      sellChange: 0.8,
+      price: 9000,
+      unit: "တစ်ပိဿာ",
+      change: 0.8,
+    },
+    {
+      id: 3,
+      name: { en: "Pigeon Pea", my: "ပဲစဉ်းငုံ" },
+      buyPrice: 3100,
+      buyChange: 1.4,
+      sellPrice: 3200,
+      sellChange: 1.4,
+      price: 3200,
+      unit: "တစ်ပိဿာ",
+      change: 1.4,
+    },
+    {
+      id: 4,
+      name: { en: "Groundnut", my: "မြေပဲ" },
+      buyPrice: 48000,
+      buyChange: 2.1,
+      sellPrice: 49000,
+      sellChange: 2.1,
+      price: 49000,
+      unit: "တစ်တင်း",
+      change: 2.1,
+    },
+    {
+      id: 5,
+      name: { en: "Onion", my: "ကြက်သွန်နီ" },
+      buyPrice: 1500,
+      buyChange: 2.5,
+      sellPrice: 1600,
+      sellChange: 2.5,
+      price: 1600,
+      unit: "တစ်ပိဿာ",
+      change: 2.5,
+    },
+    {
+      id: 6,
+      name: { en: "Green Gram", my: "ပဲတီစိမ်း" },
+      buyPrice: 4200,
+      buyChange: 0.9,
+      sellPrice: 4300,
+      sellChange: 0.9,
+      price: 4300,
+      unit: "တစ်ပိဿာ",
+      change: 0.9,
+    },
+  ],
+  listings: [],
+  products: [
+    {
+      dbId: 1,
+      id: "p1",
+      name: { en: "Urea Fertilizer", my: "ယူရီးယား ဓာတ်မြေဩဇာ" },
+      category: "fertilizer",
+      price: 85000,
+      previousPrice: 82000,
+      change: 3.7,
+      unit: { en: "1 Bag (50kg)", my: "တစ်အိတ် (၅၀ ကီလို)" },
+      image: "/crop_medicine/urea.jpg",
+      inStock: true,
+    },
+    {
+      dbId: 2,
+      id: "p2",
+      name: { en: "NPK Compound", my: "ကွန်ပေါင်း ဓာတ်မြေဩဇာ" },
+      category: "fertilizer",
+      price: 95000,
+      previousPrice: 95000,
+      change: 0,
+      unit: { en: "1 Bag (50kg)", my: "တစ်အိတ် (၅၀ ကီလို)" },
+      image: "/crop_medicine/urea.jpg",
+      inStock: true,
+    },
+  ],
+  orders: [],
+  users: [],
 };
 
-function hashPassword(password) {
-  return crypto.createHash("sha256").update(String(password)).digest("hex");
-}
-
-// ၀။ Admin Login စစ်ဆေးရန် API
-app.post("https://leyar-market-api.onrender.com
-/api/
-admin/login", (req, res) => {
-  const { password } = req.body;
-  if (password === ADMIN_PASSWORD) {
-    return res.json({ success: true });
-  }
-  return res
-    .status(401)
-    .json({ success: false, message: "Password မှားယွင်းနေပါသည်!" });
-});
-
-// ၁။ ဈေးနှုန်း Ticker များ လှမ်းယူရန် API
-app.get("https://leyar-market-api.onrender.com
-/api/
-ticker", async (req, res) => {
+function readDB() {
   try {
-    let pool = await sql.connect(dbConfig);
-    let result = await pool.request().execute("sp_GetMarketTicker");
-
-    const formatted = result.recordset.map((item) => ({
-      id: item.Id,
-      name: { en: item.NameEn, my: item.NameMy },
-      buyPrice: Number(item.buyPrice),
-      buyChange: Number(item.buyChange),
-      sellPrice: Number(item.sellPrice),
-      sellChange: Number(item.sellChange),
-      price: Number(item.price),
-      unit: item.unit,
-      change: Number(item.change),
-    }));
-
-    res.json(formatted);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// ၂။ ဈေးနှုန်း Ticker ပြင်ဆင်ရန် API (Admin)
-app.post("https://leyar-market-api.onrender.com
-/api/
-ticker/update", async (req, res) => {
-  const { id, newBuyPrice, newSellPrice, password } = req.body;
-
-  if (password !== ADMIN_PASSWORD) {
-    return res
-      .status(401)
-      .json({ success: false, message: "Your are not allowed😡" });
-  }
-
-  try {
-    let pool = await sql.connect(dbConfig);
-    await pool
-      .request()
-      .input("Id", sql.Int, Number(id))
-      .input("NewBuyPrice", sql.Decimal(18, 2), Number(newBuyPrice))
-      .input("NewSellPrice", sql.Decimal(18, 2), Number(newSellPrice))
-      .execute("sp_UpdateMarketPrice");
-
-    res.json({ success: true, message: "Prices updated successfully!" });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// ၄။ သီးနှံရောင်းချမှုစာရင်း (Listings) လှမ်းယူရန် API
-app.get("https://leyar-market-api.onrender.com
-/api/
-listings", async (req, res) => {
-  const showAll = req.query.all === "1";
-  try {
-    let pool = await sql.connect(dbConfig);
-    await pool.request().query(`
-      IF COL_LENGTH('Listings', 'ImageUrl') IS NULL
-      ALTER TABLE Listings ADD ImageUrl NVARCHAR(255) NULL;
-    `);
-    let result = await pool
-      .request()
-      .query(
-        showAll
-          ? "SELECT * FROM Listings ORDER BY CreatedAt DESC, Id DESC"
-          : "SELECT * FROM Listings WHERE Status = 'active' ORDER BY CreatedAt DESC, Id DESC",
-      );
-
-    const formatted = result.recordset.map((item) => ({
-      id: String(item.Id),
-      crop: item.CropId,
-      title: item.TitleEn
-        ? { en: item.TitleEn, my: item.TitleMy || item.TitleEn }
-        : undefined,
-      price: item.Price,
-      qty: item.Qty,
-      unit: item.Unit,
-      location: { en: item.LocationEn, my: item.LocationMy },
-      seller: { en: item.SellerEn, my: item.SellerMy },
-      phone: item.Phone,
-      status: item.Status || "active",
-      image: item.ImageUrl || "",
-      date: item.CreatedAt
-        ? new Date(item.CreatedAt).toISOString().split("T")[0]
-        : "",
-    }));
-
-    res.json(formatted);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// ၅။ တောင်သူများ သီးနှံအသစ် ရောင်းရန်တင်ခြင်း API
-// Listing အသစ် တင်ရန် (ပုံလမ်းကြောင်း ImageUrl ပါ တစ်ခါတည်း သိမ်းပေးသည်)
-app.post("https://leyar-market-api.onrender.com
-/api/
-listings", async (req, res) => {
-  const { crop, title, price, qty, unit, location, seller, phone, image } = req.body;
-  try {
-    let pool = await sql.connect(dbConfig);
-    await pool.request().query(`
-      IF COL_LENGTH('Listings', 'ImageUrl') IS NULL
-      ALTER TABLE Listings ADD ImageUrl NVARCHAR(255) NULL;
-    `);
-    let result = await pool
-      .request()
-      .input("CropId", sql.VarChar(50), crop)
-      .input("TitleEn", sql.NVarChar(150), title?.en || null)
-      .input("TitleMy", sql.NVarChar(150), title?.my || null)
-      .input("Price", sql.Decimal(18, 2), price)
-      .input("Qty", sql.Decimal(18, 2), qty)
-      .input("Unit", sql.VarChar(50), unit)
-      .input("LocationEn", sql.NVarChar(100), location?.en || location)
-      .input("LocationMy", sql.NVarChar(100), location?.my || location)
-      .input("SellerEn", sql.NVarChar(100), seller?.en || seller)
-      .input("SellerMy", sql.NVarChar(100), seller?.my || seller)
-      .input("Phone", sql.VarChar(50), phone)
-      .input("ImageUrl", sql.NVarChar(255), image || null).query(`
-        INSERT INTO Listings (CropId, TitleEn, TitleMy, Price, Qty, Unit, LocationEn, LocationMy, SellerEn, SellerMy, Phone, ImageUrl)
-        OUTPUT INSERTED.Id
-        VALUES (@CropId, @TitleEn, @TitleMy, @Price, @Qty, @Unit, @LocationEn, @LocationMy, @SellerEn, @SellerMy, @Phone, @ImageUrl)
-      `);
-
-    res.json({ success: true, id: String(result.recordset[0].Id) });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: err.message });
-  }
-});
-
-
-// ၆။ Listing အခြေအနေ (active <-> sold) ပြောင်းရန် API (Admin)
-// ၆။ Listing အခြေအနေ (active <-> sold) ပြောင်းရန် API (Admin နှင့် ပိုင်ရှင်တောင်သူ)
-app.post("https://leyar-market-api.onrender.com
-/api/
-listings/status", async (req, res) => {
-  const { id, status, password, phone } = req.body;
-  const nextStatus = status === "sold" ? "sold" : "active";
-
-  try {
-    let pool = await sql.connect(dbConfig);
-
-    // Admin ဟုတ်မဟုတ် စစ်ဆေးခြင်း
-    let isAllowed = password === ADMIN_PASSWORD;
-
-    // Admin မဟုတ်ပါက စာရင်းတင်ထားသည့် ပိုင်ရှင်ဖုန်းနံပါတ် ဟုတ်မဟုတ် စစ်ဆေးခြင်း
-    if (!isAllowed && phone) {
-      const checkRes = await pool
-        .request()
-        .input("Id", sql.Int, Number(id))
-        .query("SELECT Phone FROM Listings WHERE Id = @Id");
-
-      if (checkRes.recordset.length > 0) {
-        const normalize = (p) => String(p || "").replace(/\s+/g, "").replace(/^\+95/, "0");
-        if (normalize(checkRes.recordset[0].Phone) === normalize(phone)) {
-          isAllowed = true;
-        }
-      }
-    }
-
-    if (!isAllowed) {
-      return res
-        .status(401)
-        .json({ success: false, message: "ခွင့်ပြုချက် မရှိပါ (Not allowed)" });
-    }
-
-    await pool
-      .request()
-      .input("Id", sql.Int, Number(id))
-      .input("Status", sql.VarChar(20), nextStatus)
-      .query("UPDATE Listings SET Status = @Status WHERE Id = @Id");
-
-    res.json({ success: true });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// ၇။ Listing ဖျက်ရန် API (Admin)
-app.post("https://leyar-market-api.onrender.com
-/api/
-listings/delete", async (req, res) => {
-  const { id, password } = req.body;
-  if (password !== ADMIN_PASSWORD) {
-    return res
-      .status(401)
-      .json({ success: false, message: "Your are not allowed😡" });
-  }
-  try {
-    let pool = await sql.connect(dbConfig);
-    await pool
-      .request()
-      .input("Id", sql.Int, Number(id))
-      .query("DELETE FROM Listings WHERE Id = @Id");
-
-    res.json({ success: true });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// ၈။ ဆေးနှင့် ကိရိယာ (Products) စာရင်း လှမ်းယူရန် API
-app.get("https://leyar-market-api.onrender.com
-/api/
-products", async (req, res) => {
-  try {
-    let pool = await sql.connect(dbConfig);
-    let result = await pool
-      .request()
-      .query("SELECT * FROM Products ORDER BY Id");
-
-    const formatted = result.recordset.map((item) => {
-      const prev = Number(item.PreviousPrice || 0);
-      const curr = Number(item.CurrentPrice || 0);
-      const change =
-        prev > 0 ? Number((((curr - prev) / prev) * 100).toFixed(1)) : 0;
+    if (fs.existsSync(dbFile)) {
+      const parsed = JSON.parse(fs.readFileSync(dbFile, "utf8"));
       return {
-        dbId: item.Id,
-        id: item.ProductCode,
-        name: { en: item.NameEn, my: item.NameMy },
-        category: item.Category,
-        price: curr,
-        previousPrice: prev,
-        change,
-        unit: { en: item.UnitEn, my: item.UnitMy },
-        image: item.ImagePath,
-        inStock: Boolean(item.InStock),
+        ticker: Array.isArray(parsed.ticker)
+          ? parsed.ticker
+          : defaultData.ticker,
+        listings: Array.isArray(parsed.listings) ? parsed.listings : [],
+        products: Array.isArray(parsed.products)
+          ? parsed.products
+          : defaultData.products,
+        orders: Array.isArray(parsed.orders) ? parsed.orders : [],
+        users: Array.isArray(parsed.users) ? parsed.users : [],
       };
-    });
-
-    res.json(formatted);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: err.message });
+    }
+  } catch (e) {
+    console.error("DB Read Error:", e);
   }
-});
-
-// ၉။ ဆေးနှင့် ကိရိယာ (Products) ဈေးနှုန်းနှင့် InStock ပြင်ဆင်ရန် API (Admin)
-app.post("https://leyar-market-api.onrender.com
-/api/
-products/update", async (req, res) => {
-  const { dbId, newPrice, inStock, password } = req.body;
-  if (password !== ADMIN_PASSWORD) {
-    return res
-      .status(401)
-      .json({ success: false, message: "Your are not allowed😡" });
-  }
-  try {
-    let pool = await sql.connect(dbConfig);
-    await pool
-      .request()
-      .input("Id", sql.Int, Number(dbId))
-      .input("NewPrice", sql.Decimal(18, 2), Number(newPrice))
-      .input("InStock", sql.Bit, inStock ? 1 : 0).query(`
-        UPDATE Products
-        SET
-          PreviousPrice = CASE WHEN CurrentPrice <> @NewPrice THEN CurrentPrice ELSE PreviousPrice END,
-          CurrentPrice = @NewPrice,
-          InStock = @InStock,
-          UpdatedAt = GETDATE()
-        WHERE Id = @Id
-      `);
-
-    res.json({ success: true });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: err.message });
-  }
-});
-// ၁၀။ တောင်သူများ Online မှ အော်ဒါမှာယူခြင်း (KPay/WavePay/COD) & ဆိုင်တွင်း POS အရောင်း သိမ်းဆည်းခြင်း API
-app.post("https://leyar-market-api.onrender.com
-/api/
-orders", async (req, res) => {
-  const {
-    customerName,
-    phone,
-    address,
-    items,
-    orderChannel,
-    paymentMethod,
-    transactionId,
-    paymentSlipUrl,
-  } = req.body;
-
-  const channel = orderChannel === "POS" ? "POS" : "ONLINE";
-  const payMethod = String(paymentMethod || (channel === "POS" ? "CASH" : "COD")).toUpperCase();
-
-  if (!Array.isArray(items) || items.length === 0) {
-    return res.status(400).json({ success: false, message: "ခြင်းတောင်းထဲတွင် ပစ္စည်းမရှိပါ" });
-  }
-  if (channel === "ONLINE" && (!customerName || !phone || !address)) {
-    return res.status(400).json({ success: false, message: "အမည်၊ ဖုန်းနံပါတ်နှင့် လိပ်စာ ပြည့်စုံစွာ ဖြည့်ပါ" });
-  }
-
-  // Digital Pay (KBZPay, WavePay, AYA Pay, CB Pay) ရွေးထားပါက ပြေစာပုံ သို့မဟုတ် Transaction ID စစ်ဆေးခြင်း
-  const isDigitalPay = ["KPAY", "WAVEPAY", "AYAPAY", "CBPAY"].includes(payMethod);
-  if (channel === "ONLINE" && isDigitalPay && !paymentSlipUrl && !transactionId) {
-    return res.status(400).json({
-      success: false,
-      message: "ငွေလွှဲပြေစာ (Screenshot) သို့မဟုတ် လုပ်ငန်းစဉ်နံပါတ် (Transaction ID) ထည့်သွင်းပါ",
-    });
-  }
-
-  try {
-    let pool = await sql.connect(dbConfig);
-    await pool.request().query(`
-      IF COL_LENGTH('Orders', 'OrderChannel') IS NULL ALTER TABLE Orders ADD OrderChannel VARCHAR(20) DEFAULT 'ONLINE';
-      IF COL_LENGTH('Orders', 'PaymentMethod') IS NULL ALTER TABLE Orders ADD PaymentMethod VARCHAR(30) DEFAULT 'COD';
-      IF COL_LENGTH('Orders', 'TransactionId') IS NULL ALTER TABLE Orders ADD TransactionId VARCHAR(100) NULL;
-      IF COL_LENGTH('Orders', 'PaymentSlipUrl') IS NULL ALTER TABLE Orders ADD PaymentSlipUrl NVARCHAR(255) NULL;
-      IF COL_LENGTH('Orders', 'PaymentStatus') IS NULL ALTER TABLE Orders ADD PaymentStatus VARCHAR(30) DEFAULT 'unpaid';
-    `);
-
-    // Database ထဲမှ လက်ရှိဈေးနှုန်းအမှန်များကို ပြန်တိုက်စစ်တွက်ချက်ခြင်း
-    const prodRes = await pool.request().query("SELECT ProductCode, NameMy, NameEn, CurrentPrice, UnitMy FROM Products");
-    const dbProducts = prodRes.recordset;
-
-    let verifiedTotal = 0;
-    const verifiedItems = items.map((item) => {
-      const found = dbProducts.find((p) => p.ProductCode === item.id);
-      const unitPrice = found ? Number(found.CurrentPrice) : Number(item.price || 0);
-      const qty = Math.max(1, Number(item.qty || 1));
-      const subtotal = unitPrice * qty;
-      verifiedTotal += subtotal;
-
-      return {
-        id: item.id,
-        name: found ? found.NameMy : item.name || item.nameMy,
-        nameMy: found ? found.NameMy : item.nameMy || item.name,
-        nameEn: found ? found.NameEn : item.nameEn || item.name,
-        unit: found ? found.UnitMy : item.unit || "",
-        price: unitPrice,
-        qty,
-        subtotal,
-      };
-    });
-
-    const finalName = String(customerName || (channel === "POS" ? "ဆိုင်တွင်းဝယ်သူ (Walk-in)" : "")).trim();
-    const finalPhone = String(phone || "-").trim();
-    const finalAddress = String(address || (channel === "POS" ? "ဆိုင်ကောင်တာ (In-Store POS)" : "")).trim();
-    const initialPayStatus = channel === "POS" ? "verified" : isDigitalPay ? "pending_verify" : "cod_unpaid";
-
-    let result = await pool
-      .request()
-      .input("CustomerName", sql.NVarChar(100), finalName)
-      .input("Phone", sql.VarChar(50), finalPhone)
-      .input("Address", sql.NVarChar(255), finalAddress)
-      .input("ItemsJson", sql.NVarChar(sql.MAX), JSON.stringify(verifiedItems))
-      .input("TotalAmount", sql.Decimal(18, 2), verifiedTotal)
-      .input("OrderChannel", sql.VarChar(20), channel)
-      .input("PaymentMethod", sql.VarChar(30), payMethod)
-      .input("TransactionId", sql.VarChar(100), String(transactionId || "").trim() || null)
-      .input("PaymentSlipUrl", sql.NVarChar(255), String(paymentSlipUrl || "").trim() || null)
-      .input("PaymentStatus", sql.VarChar(30), initialPayStatus).query(`
-        INSERT INTO Orders (CustomerName, Phone, Address, ItemsJson, TotalAmount, OrderChannel, PaymentMethod, TransactionId, PaymentSlipUrl, PaymentStatus)
-        OUTPUT INSERTED.Id, INSERTED.CreatedAt
-        VALUES (@CustomerName, @Phone, @Address, @ItemsJson, @TotalAmount, @OrderChannel, @PaymentMethod, @TransactionId, @PaymentSlipUrl, @PaymentStatus)
-      `);
-
-    const inserted = result.recordset[0];
-    const slipNo = `ORD-${String(inserted.Id).padStart(4, "0")}`;
-
-    res.json({
-      success: true,
-      orderId: inserted.Id,
-      slipNo,
-      createdAt: inserted.CreatedAt,
-      customerName: finalName,
-      phone: finalPhone,
-      address: finalAddress,
-      orderChannel: channel,
-      paymentMethod: payMethod,
-      transactionId: transactionId || "",
-      paymentSlipUrl: paymentSlipUrl || "",
-      paymentStatus: initialPayStatus,
-      items: verifiedItems,
-      totalAmount: verifiedTotal,
-    });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ success: false, error: err.message });
-  }
-});
-
-// ၁၁။ အော်ဒါစာရင်း အားလုံး ကြည့်ရှုရန် API (Admin)
-app.post("https://leyar-market-api.onrender.com
-/api/
-orders/list", async (req, res) => {
-  const { password } = req.body;
-  if (password !== ADMIN_PASSWORD) {
-    return res.status(401).json({ success: false, message: "Your are not allowed😡" });
-  }
-  try {
-    let pool = await sql.connect(dbConfig);
-    let result = await pool.request().query("SELECT * FROM Orders ORDER BY CreatedAt DESC, Id DESC");
-
-    const formatted = result.recordset.map((o) => ({
-      id: o.Id,
-      slipNo: `ORD-${String(o.Id).padStart(4, "0")}`,
-      customerName: o.CustomerName,
-      phone: o.Phone,
-      address: o.Address,
-      orderChannel: o.OrderChannel || "ONLINE",
-      paymentMethod: o.PaymentMethod || "COD",
-      transactionId: o.TransactionId || "",
-      paymentSlipUrl: o.PaymentSlipUrl || "",
-      paymentStatus: o.PaymentStatus || "cod_unpaid",
-      items: JSON.parse(o.ItemsJson || "[]"),
-      totalAmount: Number(o.TotalAmount),
-      status: o.Status,
-      createdAt: o.CreatedAt,
-    }));
-
-    res.json(formatted);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// ၁၁ (ခ)။ Admin မှ ငွေပေးချေမှု ပြေစာ (KPay/WavePay) ကို စစ်ဆေးပြီး အတည်ပြုရန် API
-app.post("https://leyar-market-api.onrender.com
-/api/
-orders/verify-payment", async (req, res) => {
-  const { id, paymentStatus, password } = req.body;
-  if (password !== ADMIN_PASSWORD) {
-    return res.status(401).json({ success: false, message: "ခွင့်ပြုချက် မရှိပါ" });
-  }
-  const nextPayStatus = paymentStatus === "verified" ? "verified" : "rejected";
-  try {
-    let pool = await sql.connect(dbConfig);
-    await pool
-      .request()
-      .input("Id", sql.Int, Number(id))
-      .input("PaymentStatus", sql.VarChar(30), nextPayStatus)
-      .query("UPDATE Orders SET PaymentStatus = @PaymentStatus WHERE Id = @Id");
-
-    res.json({ success: true });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ success: false, message: err.message });
-  }
-});
-
-
-// ၁၁။ အော်ဒါစာရင်း အားလုံး ကြည့်ရှုရန် API (Admin)
-app.post("https://leyar-market-api.onrender.com
-/api/
-orders/list", async (req, res) => {
-  const { password } = req.body;
-  if (password !== ADMIN_PASSWORD) {
-    return res
-      .status(401)
-      .json({ success: false, message: "Your are not allowed😡" });
-  }
-  try {
-    let pool = await sql.connect(dbConfig);
-    let result = await pool
-      .request()
-      .query("SELECT * FROM Orders ORDER BY CreatedAt DESC, Id DESC");
-
-    const formatted = result.recordset.map((o) => ({
-      id: o.Id,
-      customerName: o.CustomerName,
-      phone: o.Phone,
-      address: o.Address,
-      items: JSON.parse(o.ItemsJson || "[]"),
-      totalAmount: Number(o.TotalAmount),
-      status: o.Status,
-      createdAt: o.CreatedAt,
-    }));
-
-    res.json(formatted);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// ၁၂။ အော်ဒါ အခြေအနေ (pending <-> completed) ပြောင်းရန် API (Admin)
-app.post("https://leyar-market-api.onrender.com
-/api/
-orders/status", async (req, res) => {
-  const { id, status, password } = req.body;
-  if (password !== ADMIN_PASSWORD) {
-    return res
-      .status(401)
-      .json({ success: false, message: "ခွင့်ပြုချက် မရှိပါ" });
-  }
-  const nextStatus = status === "completed" ? "completed" : "pending";
-  try {
-    let pool = await sql.connect(dbConfig);
-    await pool
-      .request()
-      .input("Id", sql.Int, Number(id))
-      .input("Status", sql.VarChar(20), nextStatus)
-      .query("UPDATE Orders SET Status = @Status WHERE Id = @Id");
-
-    res.json({ success: true });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: err.message });
-  }
-});
-
-
-
-// ၁၅။ အသုံးပြုသူ၏ ကိုယ်ပိုင် အော်ဒါမှတ်တမ်း ကြည့်ရှုရန် API
-app.get("https://leyar-market-api.onrender.com
-/api/
-orders/my", async (req, res) => {
-  const phone = String(req.query.phone || "").trim();
-  if (!phone) return res.json([]);
-  try {
-    let pool = await sql.connect(dbConfig);
-    const result = await pool
-      .request()
-      .input("Phone", sql.VarChar(50), phone)
-      .query(
-        "SELECT * FROM Orders WHERE Phone = @Phone ORDER BY CreatedAt DESC, Id DESC",
-      );
-
-    const formatted = result.recordset.map((o) => ({
-      id: o.Id,
-      items: JSON.parse(o.ItemsJson || "[]"),
-      totalAmount: Number(o.TotalAmount),
-      status: o.Status,
-      createdAt: o.CreatedAt,
-    }));
-    res.json(formatted);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// ၁၆။ ဆေးနှင့် ကိရိယာ Product အသစ် ထည့်သွင်းရန် API (Admin)
-app.post("https://leyar-market-api.onrender.com
-/api/
-products/add", async (req, res) => {
-  const {
-    nameMy,
-    nameEn,
-    category,
-    price,
-    unitMy,
-    unitEn,
-    imagePath,
-    password,
-  } = req.body;
-  if (password !== ADMIN_PASSWORD) {
-    return res
-      .status(401)
-      .json({ success: false, message: "ခွင့်ပြုချက် မရှိပါ" });
-  }
-  try {
-    let pool = await sql.connect(dbConfig);
-    const code = "p" + Date.now();
-    await pool
-      .request()
-      .input("ProductCode", sql.VarChar(50), code)
-      .input("NameEn", sql.NVarChar(150), nameEn || nameMy)
-      .input("NameMy", sql.NVarChar(150), nameMy)
-      .input("Category", sql.VarChar(50), category)
-      .input("CurrentPrice", sql.Decimal(18, 2), Number(price))
-      .input("PreviousPrice", sql.Decimal(18, 2), Number(price))
-      .input("UnitEn", sql.NVarChar(50), unitEn || unitMy)
-      .input("UnitMy", sql.NVarChar(50), unitMy)
-      .input(
-        "ImagePath",
-        sql.VarChar(255),
-        imagePath || "/crop_medicine/urea.jpg",
-      )
-      .input("InStock", sql.Bit, 1).query(`
-        INSERT INTO Products (ProductCode, NameEn, NameMy, Category, CurrentPrice, PreviousPrice, UnitEn, UnitMy, ImagePath, InStock)
-        VALUES (@ProductCode, @NameEn, @NameMy, @Category, @CurrentPrice, @PreviousPrice, @UnitEn, @UnitMy, @ImagePath, @InStock)
-      `);
-
-    res.json({ success: true });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ success: false, message: err.message });
-  }
-});
-
-const uploadDir = path.join(__dirname, "uploads");
-if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
-app.use("/uploads", express.static(uploadDir));
-
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, uploadDir),
-  filename: (req, file, cb) => cb(null, Date.now() + path.extname(file.originalname)),
-});
-const upload = multer({ storage });
-
-// ၁၇။ Admin ပစ္စည်းပုံ တိုက်ရိုက် Upload တင်ရန် API
-app.post("https://leyar-market-api.onrender.com
-/api/
-upload", upload.single("image"), (req, res) => {
-  if (!req.file) return res.status(400).json({ success: false, message: "ပုံဖိုင် မတွေ့ပါ" });
-  res.json({ success: true, imagePath: `/uploads/${req.file.filename}` });
-});
-
-
-// ၁၈။ Product အပြည့်အစုံ ပြင်ဆင်ရန် API (နာမည်၊ ဈေးနှုန်း၊ ယူနစ်၊ ပုံ၊ လက်ကျန်)
-app.post("https://leyar-market-api.onrender.com
-/api/
-products/edit-full", async (req, res) => {
-  const { dbId, id, nameMy, nameEn, price, unitMy, unitEn, imagePath, inStock, password } = req.body;
-  if (password !== ADMIN_PASSWORD) {
-    return res.status(401).json({ success: false, message: "ခွင့်ပြုချက် မရှိပါ" });
-  }
-  try {
-    let pool = await sql.connect(dbConfig);
-    await pool
-      .request()
-      .input("Id", sql.Int, Number(dbId || 0))
-      .input("ProductCode", sql.VarChar(50), String(id || ""))
-      .input("NameMy", sql.NVarChar(150), nameMy)
-      .input("NameEn", sql.NVarChar(150), nameEn || nameMy)
-      .input("NewPrice", sql.Decimal(18, 2), Number(price))
-      .input("UnitMy", sql.NVarChar(50), unitMy)
-      .input("UnitEn", sql.NVarChar(50), unitEn || unitMy)
-      .input("ImagePath", sql.VarChar(255), imagePath)
-      .input("InStock", sql.Bit, inStock ? 1 : 0).query(`
-        UPDATE Products
-        SET
-          NameMy = @NameMy,
-          NameEn = @NameEn,
-          PreviousPrice = CASE WHEN CurrentPrice <> @NewPrice THEN CurrentPrice ELSE PreviousPrice END,
-          CurrentPrice = @NewPrice,
-          UnitMy = @UnitMy,
-          UnitEn = @UnitEn,
-          ImagePath = @ImagePath,
-          InStock = @InStock,
-          UpdatedAt = GETDATE()
-        WHERE Id = @Id OR ProductCode = @ProductCode
-      `);
-
-    res.json({ success: true });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ success: false, message: err.message });
-  }
-});
-
-// ၁၉။ Product အပြီးတိုင် ဖျက်ရန် API
-app.post("https://leyar-market-api.onrender.com
-/api/
-products/delete", async (req, res) => {
-  const { dbId, id, password } = req.body;
-  if (password !== ADMIN_PASSWORD) {
-    return res.status(401).json({ success: false, message: "ခွင့်ပြုချက် မရှိပါ" });
-  }
-  try {
-    let pool = await sql.connect(dbConfig);
-    await pool
-      .request()
-      .input("Id", sql.Int, Number(dbId || 0))
-      .input("ProductCode", sql.VarChar(50), String(id || ""))
-      .query("DELETE FROM Products WHERE Id = @Id OR ProductCode = @ProductCode");
-
-    res.json({ success: true });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ success: false, message: err.message });
-  }
-});
-
-// ၂၀။ Market Listing အပြည့်အစုံ ပြင်ဆင်ရန် API (ခေါင်းစဉ်၊ ဈေးနှုန်း၊ ပမာဏ၊ တည်နေရာ၊ ပွဲရုံ၊ ဖုန်း)
-// ၂၀။ Market Listing အပြည့်အစုံ ပြင်ဆင်ရန် API (ပုံအပါအဝင်)
-app.post("https://leyar-market-api.onrender.com
-/api/
-listings/edit", async (req, res) => {
-  const { id, titleMy, titleEn, price, qty, unit, locationMy, sellerMy, phone, imagePath, password } = req.body;
-  if (password !== ADMIN_PASSWORD) {
-    return res.status(401).json({ success: false, message: "ခွင့်ပြုချက် မရှိပါ" });
-  }
-  try {
-    let pool = await sql.connect(dbConfig);
-    await pool
-      .request()
-      .input("Id", sql.Int, Number(id))
-      .input("TitleMy", sql.NVarChar(150), titleMy)
-      .input("TitleEn", sql.NVarChar(150), titleEn || titleMy)
-      .input("Price", sql.Decimal(18, 2), Number(price))
-      .input("Qty", sql.Decimal(18, 2), Number(qty))
-      .input("Unit", sql.VarChar(50), unit)
-      .input("LocationMy", sql.NVarChar(100), locationMy)
-      .input("LocationEn", sql.NVarChar(100), locationMy)
-      .input("SellerMy", sql.NVarChar(100), sellerMy)
-      .input("SellerEn", sql.NVarChar(100), sellerMy)
-      .input("Phone", sql.VarChar(50), phone)
-      .input("ImagePath", sql.VarChar(255), imagePath || null).query(`
-        UPDATE Listings
-        SET
-          TitleMy = @TitleMy,
-          TitleEn = @TitleEn,
-          Price = @Price,
-          Qty = @Qty,
-          Unit = @Unit,
-          LocationMy = @LocationMy,
-          LocationEn = @LocationEn,
-          SellerMy = @SellerMy,
-          SellerEn = @SellerEn,
-          Phone = @Phone
-        WHERE Id = @Id
-      `);
-
-    res.json({ success: true });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ success: false, message: err.message });
-  }
-});
-
-
-
-// Password ကို Salt ဖြင့် လုံခြုံစွာ Hash လုပ်ရန်နှင့် စစ်ဆေးရန်
-function createSecureHash(password) {
-  const salt = crypto.randomBytes(16).toString("hex");
-  const derived = crypto.scryptSync(String(password), salt, 64).toString("hex");
-  return `${salt}:${derived}`;
+  writeDB(defaultData);
+  return JSON.parse(JSON.stringify(defaultData));
 }
 
-function verifySecureHash(password, storedHash) {
-  if (!storedHash || !storedHash.includes(":")) {
-    return hashPassword(password) === storedHash;
-  }
-  const [salt, key] = storedHash.split(":");
-  const derived = crypto.scryptSync(String(password), salt, 64).toString("hex");
-  return crypto.timingSafeEqual(Buffer.from(key, "hex"), Buffer.from(derived, "hex"));
+function writeDB(data) {
+  fs.writeFileSync(dbFile, JSON.stringify(data, null, 2), "utf8");
 }
-
-// ၂၁။ ဆိုင်ခွဲများ၊ Login ဒီဇိုင်း နှင့် ခွင့်ပြုထားသော ပွဲရုံ Gmail စာရင်း (Whitelist)
-const shopInfoFile = path.join(__dirname, "shop-info.json");
 
 function readShopInfo() {
   try {
@@ -801,6 +155,8 @@ function readShopInfo() {
     loginBg: "/crop/seasame-black.jpg",
     loginLogo: "",
     allowedBrokers: ["broker@gmail.com"],
+    allowedAccountants: ["accountant@gmail.com"],
+    paymentAccounts: [],
   };
 }
 
@@ -808,14 +164,497 @@ function writeShopInfo(data) {
   fs.writeFileSync(shopInfoFile, JSON.stringify(data, null, 2), "utf8");
 }
 
-app.get("https://leyar-market-api.onrender.com
-/api/
-shop-info", (req, res) => {
-  res.json(readShopInfo());
+function hashPassword(password) {
+  return crypto.createHash("sha256").update(String(password)).digest("hex");
+}
+
+function createSecureHash(password) {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const derived = crypto.scryptSync(String(password), salt, 64).toString("hex");
+  return `${salt}:${derived}`;
+}
+
+function verifySecureHash(password, storedHash) {
+  if (!storedHash) return false;
+  if (!storedHash.includes(":")) return hashPassword(password) === storedHash;
+  const [salt, key] = storedHash.split(":");
+  const derived = crypto.scryptSync(String(password), salt, 64).toString("hex");
+  return crypto.timingSafeEqual(
+    Buffer.from(key, "hex"),
+    Buffer.from(derived, "hex"),
+  );
+}
+
+function isAuthorizedBrokerGmail(email) {
+  const cleanEmail = String(email || "")
+    .trim()
+    .toLowerCase();
+  const info = readShopInfo();
+  const list = Array.isArray(info.allowedBrokers)
+    ? info.allowedBrokers
+    : ["broker@gmail.com"];
+  return list.map((e) => String(e).trim().toLowerCase()).includes(cleanEmail);
+}
+
+function isAuthorizedAccountantGmail(email) {
+  const cleanEmail = String(email || "")
+    .trim()
+    .toLowerCase();
+  const info = readShopInfo();
+  const list = Array.isArray(info.allowedAccountants)
+    ? info.allowedAccountants
+    : ["accountant@gmail.com"];
+  return list.map((e) => String(e).trim().toLowerCase()).includes(cleanEmail);
+}
+
+// ၀။ Admin Login
+app.post("/api/admin/login", (req, res) => {
+  const { password } = req.body;
+  if (password === ADMIN_PASSWORD) return res.json({ success: true });
+  return res
+    .status(401)
+    .json({ success: false, message: "Password မှားယွင်းနေပါသည်!" });
 });
-app.post("https://leyar-market-api.onrender.com
-/api/
-shop-info/update", (req, res) => {
+
+// ၁။ ဈေးနှုန်း Ticker
+app.get("/api/ticker", (req, res) => {
+  const db = readDB();
+  res.json(db.ticker);
+});
+
+// ၂။ ဈေးနှုန်း Ticker ပြင်ဆင်ရန် (Admin)
+app.post("/api/ticker/update", (req, res) => {
+  const { id, newBuyPrice, newSellPrice, password } = req.body;
+  if (password !== ADMIN_PASSWORD) {
+    return res
+      .status(401)
+      .json({ success: false, message: "You are not allowed" });
+  }
+  const db = readDB();
+  const item = db.ticker.find((t) => Number(t.id) === Number(id));
+  if (item) {
+    const oldSell = Number(item.sellPrice || item.price || 1);
+    const nextSell = Number(newSellPrice);
+    const change =
+      oldSell > 0
+        ? Number((((nextSell - oldSell) / oldSell) * 100).toFixed(1))
+        : 0;
+    item.buyPrice = Number(newBuyPrice);
+    item.sellPrice = nextSell;
+    item.price = nextSell;
+    item.buyChange = change;
+    item.sellChange = change;
+    item.change = change;
+    writeDB(db);
+  }
+  res.json({ success: true, message: "Prices updated successfully!" });
+});
+
+// Broker မှ နေ့စဉ်ပေါက်ဈေး ပြင်ဆင်ရန်
+app.post("/api/ticker/broker-update", (req, res) => {
+  const { id, newBuyPrice, newSellPrice, brokerEmail } = req.body;
+  if (!isAuthorizedBrokerGmail(brokerEmail)) {
+    return res
+      .status(403)
+      .json({
+        success: false,
+        message: "❌ ခွင့်ပြုထားသော ပွဲရုံ Gmail မဟုတ်ပါ",
+      });
+  }
+  const db = readDB();
+  const item = db.ticker.find((t) => Number(t.id) === Number(id));
+  if (item) {
+    const oldSell = Number(item.sellPrice || item.price || 1);
+    const nextSell = Number(newSellPrice);
+    const change =
+      oldSell > 0
+        ? Number((((nextSell - oldSell) / oldSell) * 100).toFixed(1))
+        : 0;
+    item.buyPrice = Number(newBuyPrice);
+    item.sellPrice = nextSell;
+    item.price = nextSell;
+    item.buyChange = change;
+    item.sellChange = change;
+    item.change = change;
+    writeDB(db);
+  }
+  res.json({ success: true });
+});
+
+// ၄။ သီးနှံရောင်းချမှုစာရင်း (Listings) လှမ်းယူရန်
+app.get("/api/listings", (req, res) => {
+  const showAll = req.query.all === "1";
+  const db = readDB();
+  const list = showAll
+    ? db.listings
+    : db.listings.filter((l) => l.status === "active");
+  res.json(list);
+});
+
+// ၅။ သီးနှံအသစ် ရောင်းရန်တင်ခြင်း
+app.post("/api/listings", (req, res) => {
+  const { crop, title, price, qty, unit, location, seller, phone, image } =
+    req.body;
+  const db = readDB();
+  const newId = String(Date.now());
+  const newItem = {
+    id: newId,
+    crop: crop || "other",
+    title: title?.en
+      ? { en: title.en, my: title.my || title.en }
+      : title || { en: crop, my: crop },
+    price: Number(price || 0),
+    qty: Number(qty || 0),
+    unit: unit || "တစ်ပိဿာ",
+    location:
+      typeof location === "object"
+        ? location
+        : { en: location || "", my: location || "" },
+    seller:
+      typeof seller === "object"
+        ? seller
+        : { en: seller || "", my: seller || "" },
+    phone: String(phone || ""),
+    status: "active",
+    image: image || "",
+    date: new Date().toISOString().split("T")[0],
+  };
+  db.listings.unshift(newItem);
+  writeDB(db);
+  res.json({ success: true, id: newId });
+});
+
+// ၆။ Listing အခြေအနေ ပြောင်းရန်
+app.post("/api/listings/status", (req, res) => {
+  const { id, status, password, phone } = req.body;
+  const nextStatus = status === "sold" ? "sold" : "active";
+  const db = readDB();
+  const item = db.listings.find((l) => String(l.id) === String(id));
+  if (!item)
+    return res.status(404).json({ success: false, message: "စာရင်းမတွေ့ပါ" });
+
+  let isAllowed = password === ADMIN_PASSWORD;
+  if (!isAllowed && phone) {
+    const normalize = (p) =>
+      String(p || "")
+        .replace(/\s+/g, "")
+        .replace(/^\+95/, "0");
+    if (normalize(item.phone) === normalize(phone)) isAllowed = true;
+  }
+  if (!isAllowed)
+    return res
+      .status(401)
+      .json({ success: false, message: "ခွင့်ပြုချက် မရှိပါ" });
+
+  item.status = nextStatus;
+  writeDB(db);
+  res.json({ success: true });
+});
+
+// ၇။ Listing ဖျက်ရန်
+app.post("/api/listings/delete", (req, res) => {
+  const { id, password } = req.body;
+  if (password !== ADMIN_PASSWORD)
+    return res.status(401).json({ success: false, message: "Not allowed" });
+  const db = readDB();
+  db.listings = db.listings.filter((l) => String(l.id) !== String(id));
+  writeDB(db);
+  res.json({ success: true });
+});
+
+// ၂၀။ Listing ပြင်ဆင်ရန်
+app.post("/api/listings/edit", (req, res) => {
+  const {
+    id,
+    titleMy,
+    titleEn,
+    price,
+    qty,
+    unit,
+    locationMy,
+    sellerMy,
+    phone,
+    imagePath,
+    password,
+  } = req.body;
+  if (password !== ADMIN_PASSWORD)
+    return res
+      .status(401)
+      .json({ success: false, message: "ခွင့်ပြုချက် မရှိပါ" });
+  const db = readDB();
+  const item = db.listings.find((l) => String(l.id) === String(id));
+  if (item) {
+    item.title = { en: titleEn || titleMy, my: titleMy };
+    item.price = Number(price);
+    item.qty = Number(qty);
+    item.unit = unit;
+    item.location = { en: locationMy, my: locationMy };
+    item.seller = { en: sellerMy, my: sellerMy };
+    item.phone = phone;
+    if (imagePath) item.image = imagePath;
+    writeDB(db);
+  }
+  res.json({ success: true });
+});
+
+// ၈။ Products စာရင်း လှမ်းယူရန်
+app.get("/api/products", (req, res) => {
+  const db = readDB();
+  res.json(db.products);
+});
+
+// ၉။ Product Update
+app.post("/api/products/update", (req, res) => {
+  const { dbId, newPrice, inStock, password } = req.body;
+  if (password !== ADMIN_PASSWORD)
+    return res.status(401).json({ success: false, message: "Not allowed" });
+  const db = readDB();
+  const p = db.products.find((x) => Number(x.dbId) === Number(dbId));
+  if (p) {
+    if (Number(p.price) !== Number(newPrice)) p.previousPrice = Number(p.price);
+    p.price = Number(newPrice);
+    p.change =
+      p.previousPrice > 0
+        ? Number(
+            (((p.price - p.previousPrice) / p.previousPrice) * 100).toFixed(1),
+          )
+        : 0;
+    p.inStock = Boolean(inStock);
+    writeDB(db);
+  }
+  res.json({ success: true });
+});
+
+// ၁၆။ Product အသစ်ထည့်ရန်
+app.post("/api/products/add", (req, res) => {
+  const {
+    nameMy,
+    nameEn,
+    category,
+    price,
+    unitMy,
+    unitEn,
+    imagePath,
+    password,
+  } = req.body;
+  if (password !== ADMIN_PASSWORD)
+    return res
+      .status(401)
+      .json({ success: false, message: "ခွင့်ပြုချက် မရှိပါ" });
+  const db = readDB();
+  const newDbId = Date.now();
+  db.products.push({
+    dbId: newDbId,
+    id: "p" + newDbId,
+    name: { en: nameEn || nameMy, my: nameMy },
+    category: category || "fertilizer",
+    price: Number(price),
+    previousPrice: Number(price),
+    change: 0,
+    unit: { en: unitEn || unitMy, my: unitMy },
+    image: imagePath || "/crop_medicine/urea.jpg",
+    inStock: true,
+  });
+  writeDB(db);
+  res.json({ success: true });
+});
+
+// ၁၈။ Product အပြည့်အစုံ ပြင်ရန်
+app.post("/api/products/edit-full", (req, res) => {
+  const {
+    dbId,
+    id,
+    nameMy,
+    nameEn,
+    price,
+    unitMy,
+    unitEn,
+    imagePath,
+    inStock,
+    password,
+  } = req.body;
+  if (password !== ADMIN_PASSWORD)
+    return res
+      .status(401)
+      .json({ success: false, message: "ခွင့်ပြုချက် မရှိပါ" });
+  const db = readDB();
+  const p = db.products.find(
+    (x) => Number(x.dbId) === Number(dbId) || String(x.id) === String(id),
+  );
+  if (p) {
+    p.name = { en: nameEn || nameMy, my: nameMy };
+    if (Number(p.price) !== Number(price)) p.previousPrice = Number(p.price);
+    p.price = Number(price);
+    p.unit = { en: unitEn || unitMy, my: unitMy };
+    if (imagePath) p.image = imagePath;
+    p.inStock = Boolean(inStock);
+    writeDB(db);
+  }
+  res.json({ success: true });
+});
+
+// ၁၉။ Product ဖျက်ရန်
+app.post("/api/products/delete", (req, res) => {
+  const { dbId, id, password } = req.body;
+  if (password !== ADMIN_PASSWORD)
+    return res
+      .status(401)
+      .json({ success: false, message: "ခွင့်ပြုချက် မရှိပါ" });
+  const db = readDB();
+  db.products = db.products.filter(
+    (x) => Number(x.dbId) !== Number(dbId) && String(x.id) !== String(id),
+  );
+  writeDB(db);
+  res.json({ success: true });
+});
+
+// ၁၀။ အော်ဒါမှာယူခြင်း
+app.post("/api/orders", (req, res) => {
+  const {
+    customerName,
+    phone,
+    address,
+    items,
+    orderChannel,
+    paymentMethod,
+    transactionId,
+    paymentSlipUrl,
+  } = req.body;
+  const channel = orderChannel === "POS" ? "POS" : "ONLINE";
+  const payMethod = String(
+    paymentMethod || (channel === "POS" ? "CASH" : "COD"),
+  ).toUpperCase();
+  if (!Array.isArray(items) || items.length === 0) {
+    return res
+      .status(400)
+      .json({ success: false, message: "ခြင်းတောင်းထဲတွင် ပစ္စည်းမရှိပါ" });
+  }
+
+  const db = readDB();
+  let verifiedTotal = 0;
+  const verifiedItems = items.map((item) => {
+    const found = db.products.find((p) => p.id === item.id);
+    const unitPrice = found ? Number(found.price) : Number(item.price || 0);
+    const qty = Math.max(1, Number(item.qty || 1));
+    const subtotal = unitPrice * qty;
+    verifiedTotal += subtotal;
+    return {
+      id: item.id,
+      name: found ? found.name.my : item.name || item.nameMy,
+      nameMy: found ? found.name.my : item.nameMy || item.name,
+      nameEn: found ? found.name.en : item.nameEn || item.name,
+      unit: found ? found.unit.my : item.unit || "",
+      price: unitPrice,
+      qty,
+      subtotal,
+    };
+  });
+
+  const isDigitalPay = ["KPAY", "WAVEPAY", "AYAPAY", "CBPAY"].includes(
+    payMethod,
+  );
+  const newId = db.orders.length + 1;
+  const slipNo = `ORD-${String(newId).padStart(4, "0")}`;
+  const initialPayStatus =
+    channel === "POS"
+      ? "verified"
+      : isDigitalPay
+        ? "pending_verify"
+        : "cod_unpaid";
+
+  const orderObj = {
+    id: newId,
+    slipNo,
+    customerName: String(
+      customerName || (channel === "POS" ? "ဆိုင်တွင်းဝယ်သူ (Walk-in)" : ""),
+    ).trim(),
+    phone: String(phone || "-").trim(),
+    address: String(
+      address || (channel === "POS" ? "ဆိုင်ကောင်တာ (In-Store POS)" : ""),
+    ).trim(),
+    orderChannel: channel,
+    paymentMethod: payMethod,
+    transactionId: String(transactionId || "").trim(),
+    paymentSlipUrl: String(paymentSlipUrl || "").trim(),
+    paymentStatus: initialPayStatus,
+    items: verifiedItems,
+    totalAmount: verifiedTotal,
+    status: "pending",
+    createdAt: new Date().toISOString(),
+  };
+
+  db.orders.unshift(orderObj);
+  writeDB(db);
+  res.json({ success: true, orderId: newId, ...orderObj });
+});
+
+// ၁၁။ အော်ဒါစာရင်း (Admin)
+app.post("/api/orders/list", (req, res) => {
+  const { password } = req.body;
+  if (password !== ADMIN_PASSWORD)
+    return res.status(401).json({ success: false, message: "Not allowed" });
+  const db = readDB();
+  res.json(db.orders);
+});
+
+app.post("/api/orders/verify-payment", (req, res) => {
+  const { id, paymentStatus, password } = req.body;
+  if (password !== ADMIN_PASSWORD)
+    return res
+      .status(401)
+      .json({ success: false, message: "ခွင့်ပြုချက် မရှိပါ" });
+  const db = readDB();
+  const o = db.orders.find((x) => Number(x.id) === Number(id));
+  if (o) {
+    o.paymentStatus = paymentStatus === "verified" ? "verified" : "rejected";
+    writeDB(db);
+  }
+  res.json({ success: true });
+});
+
+app.post("/api/orders/status", (req, res) => {
+  const { id, status, password } = req.body;
+  if (password !== ADMIN_PASSWORD)
+    return res
+      .status(401)
+      .json({ success: false, message: "ခွင့်ပြုချက် မရှိပါ" });
+  const db = readDB();
+  const o = db.orders.find((x) => Number(x.id) === Number(id));
+  if (o) {
+    o.status = status === "completed" ? "completed" : "pending";
+    writeDB(db);
+  }
+  res.json({ success: true });
+});
+
+app.get("/api/orders/my", (req, res) => {
+  const phone = String(req.query.phone || "").trim();
+  if (!phone) return res.json([]);
+  const db = readDB();
+  res.json(db.orders.filter((o) => o.phone === phone));
+});
+
+// ၁၇။ Upload API
+const uploadDir = path.join(__dirname, "uploads");
+if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => cb(null, uploadDir),
+  filename: (req, file, cb) =>
+    cb(null, Date.now() + path.extname(file.originalname)),
+});
+const upload = multer({ storage });
+
+app.post("/api/upload", upload.single("image"), (req, res) => {
+  if (!req.file)
+    return res
+      .status(400)
+      .json({ success: false, message: "ပုံဖိုင် မတွေ့ပါ" });
+  res.json({ success: true, imagePath: `/uploads/${req.file.filename}` });
+});
+
+// ၂၁။ Shop Info
+app.get("/api/shop-info", (req, res) => res.json(readShopInfo()));
+app.post("/api/shop-info/update", (req, res) => {
   const {
     branches,
     loginBg,
@@ -825,9 +664,10 @@ shop-info/update", (req, res) => {
     paymentAccounts,
     password,
   } = req.body;
-  if (password !== ADMIN_PASSWORD) {
-    return res.status(401).json({ success: false, message: "ခွင့်ပြုချက် မရှိပါ" });
-  }
+  if (password !== ADMIN_PASSWORD)
+    return res
+      .status(401)
+      .json({ success: false, message: "ခွင့်ပြုချက် မရှိပါ" });
   const current = readShopInfo();
   const updated = {
     ...current,
@@ -839,394 +679,303 @@ shop-info/update", (req, res) => {
     ...(paymentAccounts !== undefined ? { paymentAccounts } : {}),
   };
   writeShopInfo(updated);
-  res.json({ success: true, data: updated });
+  res.json({ success: true, shopInfo: updated });
 });
 
+// Users, Brokers & Accountants Register / Login / Update
+app.post("/api/users/register", (req, res) => {
+  const { fullName, username, phone, email, password, address } = req.body;
+  const identifier = String(username || phone || email || "").trim();
+  if (!identifier || !password)
+    return res
+      .status(400)
+      .json({ success: false, message: "အချက်အလက် ပြည့်စုံစွာ ဖြည့်ပါ" });
 
-
-// ၂၂။ User Account (Username + Password) Register, Login & Forgot Password
-app.post("https://leyar-market-api.onrender.com
-/api/
-users/register", async (req, res) => {
-  const { fullName, username, password, address } = req.body;
-  const cleanUser = String(username || "").trim();
-  if (!cleanUser || !password) {
-    return res.status(400).json({ success: false, message: "Username နှင့် Password ဖြည့်ပါ" });
+  const db = readDB();
+  if (db.users.some((u) => u.phone === identifier)) {
+    return res
+      .status(400)
+      .json({
+        success: false,
+        message: "ဤအကောင့်ဖြင့် စာရင်းသွင်းပြီးသား ဖြစ်ပါသည်",
+      });
   }
-  try {
-    let pool = await sql.connect(dbConfig);
-    const check = await pool
-      .request()
-      .input("Phone", sql.VarChar(50), cleanUser)
-      .query("SELECT Id FROM Users WHERE Phone = @Phone");
 
-    if (check.recordset.length > 0) {
-      return res.status(400).json({ success: false, message: "ဤ Username ဖြင့် အကောင့်ရှိပြီးသား ဖြစ်နေပါသည်" });
-    }
-
-    const result = await pool
-      .request()
-      .input("FullName", sql.NVarChar(100), String(fullName || cleanUser).trim())
-      .input("Phone", sql.VarChar(50), cleanUser)
-      .input("PasswordHash", sql.VarChar(255), createSecureHash(password))
-      .input("Address", sql.NVarChar(255), String(address || "").trim())
-      .input("Role", sql.VarChar(20), "user").query(`
-        INSERT INTO Users (FullName, Phone, PasswordHash, Address, Role)
-        OUTPUT INSERTED.Id, INSERTED.FullName, INSERTED.Phone, INSERTED.Address, INSERTED.Role
-        VALUES (@FullName, @Phone, @PasswordHash, @Address, @Role)
-      `);
-
-    const u = result.recordset[0];
-    res.json({
-      success: true,
-      user: { id: u.Id, fullName: u.FullName, username: u.Phone, address: u.Address, role: "user", provider: "local" },
-    });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
-  }
+  const newUser = {
+    id: Date.now(),
+    fullName: String(fullName || identifier).trim(),
+    phone: identifier,
+    passwordHash: createSecureHash(password),
+    address: String(address || "").trim(),
+    role: "user",
+    createdAt: new Date().toISOString(),
+  };
+  db.users.unshift(newUser);
+  writeDB(db);
+  res.json({
+    success: true,
+    user: {
+      id: newUser.id,
+      fullName: newUser.fullName,
+      phone: newUser.phone,
+      address: newUser.address,
+      role: "user",
+    },
+  });
 });
 
-app.post("https://leyar-market-api.onrender.com
-/api/
-users/login", async (req, res) => {
-  const { username, password } = req.body;
-  const cleanUser = String(username || "").trim();
-  try {
-    let pool = await sql.connect(dbConfig);
-    const result = await pool
-      .request()
-      .input("Phone", sql.VarChar(50), cleanUser)
-      .query("SELECT Id, FullName, Phone, PasswordHash, Address, Role FROM Users WHERE Phone = @Phone AND Role = 'user'");
-
-    if (result.recordset.length === 0 || !verifySecureHash(password, result.recordset[0].PasswordHash)) {
-      return res.status(401).json({ success: false, message: "Username သို့မဟုတ် Password မှားယွင်းနေပါသည်" });
-    }
-
-    const u = result.recordset[0];
-    res.json({
-      success: true,
-      user: { id: u.Id, fullName: u.FullName, username: u.Phone, address: u.Address, role: "user", provider: "local" },
-    });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+app.post("/api/users/login", (req, res) => {
+  const { username, phone, email, password } = req.body;
+  const identifier = String(username || phone || email || "").trim();
+  const db = readDB();
+  const u = db.users.find(
+    (x) => x.phone === identifier && (x.role === "user" || !x.role),
+  );
+  if (!u || !verifySecureHash(password, u.passwordHash)) {
+    return res
+      .status(401)
+      .json({
+        success: false,
+        message: "အကောင့် သို့မဟုတ် Password မှားယွင်းနေပါသည်",
+      });
   }
+  res.json({
+    success: true,
+    user: {
+      id: u.id,
+      fullName: u.fullName,
+      phone: u.phone,
+      address: u.address,
+      role: "user",
+    },
+  });
 });
 
-app.post("https://leyar-market-api.onrender.com
-/api/
-users/forgot-password", async (req, res) => {
-  const cleanUser = String(req.body.username || "").trim();
-  if (!cleanUser) return res.status(400).json({ success: false, message: "Username ထည့်သွင်းပါ" });
-  try {
-    let pool = await sql.connect(dbConfig);
-    const result = await pool.request().input("Phone", sql.VarChar(50), cleanUser).query("SELECT Id FROM Users WHERE Phone = @Phone");
-    if (result.recordset.length === 0) {
-      return res.status(404).json({ success: false, message: "ဤ Username ဖြင့် အကောင့် မတွေ့ပါ" });
-    }
-    res.json({ success: true, message: "✅ စကားဝှက် ပြန်လည်သတ်မှတ်ရန် တောင်းဆိုမှု လက်ခံရရှိပါပြီ။" });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+app.post("/api/users/update", (req, res) => {
+  const { id, fullName, address } = req.body;
+  const db = readDB();
+  const u = db.users.find((x) => Number(x.id) === Number(id));
+  if (u) {
+    if (fullName) u.fullName = fullName;
+    if (address !== undefined) u.address = address;
+    writeDB(db);
   }
+  res.json({ success: true });
 });
 
-// ၂၃။ ပွဲရုံကိုယ်စားလှယ် (Broker) - Whitelisted Gmail ဖြင့်သာ ဝင်ခွင့်/ဖွင့်ခွင့် နှင့် ပေါက်ဈေးပြင်ခွင့်
-function isAuthorizedBrokerGmail(email) {
-  const cleanEmail = String(email || "").trim().toLowerCase();
-  if (!cleanEmail.endsWith("@gmail.com")) return false;
-  const info = readShopInfo();
-  const list = Array.isArray(info.allowedBrokers) ? info.allowedBrokers : [];
-  return list.map((e) => String(e).trim().toLowerCase()).includes(cleanEmail);
-}
+app.post("/api/users/forgot-password", (req, res) => {
+  const { username, newPassword } = req.body;
+  const db = readDB();
+  const u = db.users.find((x) => x.phone === String(username || "").trim());
+  if (!u)
+    return res.status(404).json({ success: false, message: "အကောင့် မတွေ့ပါ" });
+  if (newPassword) {
+    u.passwordHash = createSecureHash(newPassword);
+    writeDB(db);
+  }
+  res.json({ success: true, message: "Password ပြောင်းလဲပြီးပါပြီ" });
+});
 
-app.post("https://leyar-market-api.onrender.com
-/api/
-brokers/register", async (req, res) => {
+// Broker Register & Login
+app.post("/api/brokers/register", (req, res) => {
   const { email, password, fullName, address } = req.body;
-  const cleanEmail = String(email || "").trim().toLowerCase();
-
+  const cleanEmail = String(email || "")
+    .trim()
+    .toLowerCase();
   if (!isAuthorizedBrokerGmail(cleanEmail)) {
-    return res.status(403).json({ success: false, message: "❌ Admin မှ ခွင့်ပြုစာရင်းသွင်းထားသော ပွဲရုံ Gmail မဟုတ်ပါ!" });
+    return res
+      .status(403)
+      .json({
+        success: false,
+        message: "❌ Admin မှ ခွင့်ပြုထားသော ပွဲရုံ Gmail မဟုတ်ပါ!",
+      });
   }
-
-  try {
-    let pool = await sql.connect(dbConfig);
-    const check = await pool.request().input("Phone", sql.VarChar(50), cleanEmail).query("SELECT Id FROM Users WHERE Phone = @Phone");
-    if (check.recordset.length > 0) {
-      return res.status(400).json({ success: false, message: "ဤပွဲရုံ Gmail ဖြင့် အကောင့်ဖွင့်ပြီးသား ဖြစ်ပါသည်" });
-    }
-
-    const result = await pool
-      .request()
-      .input("FullName", sql.NVarChar(100), String(fullName || cleanEmail.split("@")[0]).trim())
-      .input("Phone", sql.VarChar(50), cleanEmail)
-      .input("PasswordHash", sql.VarChar(255), createSecureHash(password))
-      .input("Address", sql.NVarChar(255), String(address || "").trim())
-      .input("Role", sql.VarChar(20), "broker").query(`
-        INSERT INTO Users (FullName, Phone, PasswordHash, Address, Role)
-        OUTPUT INSERTED.Id, INSERTED.FullName, INSERTED.Phone, INSERTED.Address, INSERTED.Role
-        VALUES (@FullName, @Phone, @PasswordHash, @Address, @Role)
-      `);
-
-    const u = result.recordset[0];
-    res.json({
-      success: true,
-      user: { id: u.Id, fullName: u.FullName, email: u.Phone, address: u.Address, role: "broker", provider: "local" },
-    });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+  const db = readDB();
+  if (db.users.some((u) => u.phone === cleanEmail)) {
+    return res
+      .status(400)
+      .json({
+        success: false,
+        message: "ဤ Gmail ဖြင့် အကောင့်ဖွင့်ပြီးသား ဖြစ်ပါသည်",
+      });
   }
+  const newUser = {
+    id: Date.now(),
+    fullName: String(fullName || cleanEmail.split("@")[0]).trim(),
+    phone: cleanEmail,
+    passwordHash: createSecureHash(password),
+    address: String(address || "").trim(),
+    role: "broker",
+    createdAt: new Date().toISOString(),
+  };
+  db.users.unshift(newUser);
+  writeDB(db);
+  res.json({
+    success: true,
+    user: {
+      id: newUser.id,
+      fullName: newUser.fullName,
+      email: newUser.phone,
+      address: newUser.address,
+      role: "broker",
+      provider: "local",
+    },
+  });
 });
 
-app.post("https://leyar-market-api.onrender.com
-/api/
-brokers/login", async (req, res) => {
+app.post("/api/brokers/login", (req, res) => {
   const { email, password } = req.body;
-  const cleanEmail = String(email || "").trim().toLowerCase();
-
+  const cleanEmail = String(email || "")
+    .trim()
+    .toLowerCase();
   if (!isAuthorizedBrokerGmail(cleanEmail)) {
-    return res.status(403).json({ success: false, message: "❌ ခွင့်ပြုထားသော ပွဲရုံ Gmail မဟုတ်ပါ!" });
+    return res
+      .status(403)
+      .json({
+        success: false,
+        message: "❌ ခွင့်ပြုထားသော ပွဲရုံ Gmail မဟုတ်ပါ!",
+      });
   }
-
-  try {
-    let pool = await sql.connect(dbConfig);
-    const result = await pool
-      .request()
-      .input("Phone", sql.VarChar(50), cleanEmail)
-      .query("SELECT Id, FullName, Phone, PasswordHash, Address, Role FROM Users WHERE Phone = @Phone AND Role = 'broker'");
-
-    if (result.recordset.length === 0 || !verifySecureHash(password, result.recordset[0].PasswordHash)) {
-      return res.status(401).json({ success: false, message: "Gmail သို့မဟုတ် Password မှားယွင်းနေပါသည်" });
-    }
-
-    const u = result.recordset[0];
-    res.json({
-      success: true,
-      user: { id: u.Id, fullName: u.FullName, email: u.Phone, address: u.Address, role: "broker", provider: "local" },
-    });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+  const db = readDB();
+  const u = db.users.find((x) => x.phone === cleanEmail && x.role === "broker");
+  if (!u || !verifySecureHash(password, u.passwordHash)) {
+    return res
+      .status(401)
+      .json({
+        success: false,
+        message: "Gmail သို့မဟုတ် Password မှားယွင်းနေပါသည်",
+      });
   }
+  res.json({
+    success: true,
+    user: {
+      id: u.id,
+      fullName: u.fullName,
+      email: u.phone,
+      address: u.address,
+      role: "broker",
+      provider: "local",
+    },
+  });
 });
-// ၂၅။ စာရင်းကိုင် (Accountant) - Whitelisted Gmail ဖြင့်သာ အကောင့်ဖွင့်/ဝင်ခွင့်
-function isAuthorizedAccountantGmail(email) {
-  const cleanEmail = String(email || "").trim().toLowerCase();
-  if (!cleanEmail.endsWith("@gmail.com")) return false;
-  const info = readShopInfo();
-  const list = Array.isArray(info.allowedAccountants) ? info.allowedAccountants : [];
-  return list.map((e) => String(e).trim().toLowerCase()).includes(cleanEmail);
-}
 
-app.post("https://leyar-market-api.onrender.com
-/api/
-accountants/register", async (req, res) => {
+// Accountant Register & Login
+app.post("/api/accountants/register", (req, res) => {
   const { email, password, fullName, address } = req.body;
-  const cleanEmail = String(email || "").trim().toLowerCase();
-
+  const cleanEmail = String(email || "")
+    .trim()
+    .toLowerCase();
   if (!isAuthorizedAccountantGmail(cleanEmail)) {
-    return res.status(403).json({
-      success: false,
-      message: "❌ Admin မှ ခွင့်ပြုထားသော စာရင်းကိုင် Gmail မဟုတ်ပါ!",
-    }); 
+    return res
+      .status(403)
+      .json({
+        success: false,
+        message: "❌ Admin မှ ခွင့်ပြုထားသော စာရင်းကိုင် Gmail မဟုတ်ပါ!",
+      });
   }
-
-  try {
-    let pool = await sql.connect(dbConfig);
-    const check = await pool
-      .request()
-      .input("Phone", sql.VarChar(50), cleanEmail)
-      .query("SELECT Id FROM Users WHERE Phone = @Phone");
-    if (check.recordset.length > 0) {
-      return res
-        .status(400)
-        .json({ success: false, message: "ဤစာရင်းကိုင် Gmail ဖြင့် အကောင့်ဖွင့်ပြီးသား ဖြစ်ပါသည်" });
-    }
-
-    const result = await pool
-      .request()
-      .input("FullName", sql.NVarChar(100), String(fullName || cleanEmail.split("@")[0]).trim())
-      .input("Phone", sql.VarChar(50), cleanEmail)
-      .input("PasswordHash", sql.VarChar(255), createSecureHash(password))
-      .input("Address", sql.NVarChar(255), String(address || "").trim())
-      .input("Role", sql.VarChar(20), "accountant").query(`
-        INSERT INTO Users (FullName, Phone, PasswordHash, Address, Role)
-        OUTPUT INSERTED.Id, INSERTED.FullName, INSERTED.Phone, INSERTED.Address, INSERTED.Role
-        VALUES (@FullName, @Phone, @PasswordHash, @Address, @Role)
-      `);
-
-    const u = result.recordset[0];
-    res.json({
-      success: true,
-      user: {
-        id: u.Id,
-        fullName: u.FullName,
-        email: u.Phone,
-        address: u.Address,
-        role: "accountant",
-        provider: "local",
-      },
-    });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+  const db = readDB();
+  if (db.users.some((u) => u.phone === cleanEmail)) {
+    return res
+      .status(400)
+      .json({
+        success: false,
+        message: "ဤစာရင်းကိုင် Gmail ဖြင့် အကောင့်ဖွင့်ပြီးသား ဖြစ်ပါသည်",
+      });
   }
+  const newUser = {
+    id: Date.now(),
+    fullName: String(fullName || cleanEmail.split("@")[0]).trim(),
+    phone: cleanEmail,
+    passwordHash: createSecureHash(password),
+    address: String(address || "").trim(),
+    role: "accountant",
+    createdAt: new Date().toISOString(),
+  };
+  db.users.unshift(newUser);
+  writeDB(db);
+  res.json({
+    success: true,
+    user: {
+      id: newUser.id,
+      fullName: newUser.fullName,
+      email: newUser.phone,
+      address: newUser.address,
+      role: "accountant",
+      provider: "local",
+    },
+  });
 });
 
-app.post("https://leyar-market-api.onrender.com
-/api/
-accountants/login", async (req, res) => {
+app.post("/api/accountants/login", (req, res) => {
   const { email, password } = req.body;
-  const cleanEmail = String(email || "").trim().toLowerCase();
-
+  const cleanEmail = String(email || "")
+    .trim()
+    .toLowerCase();
   if (!isAuthorizedAccountantGmail(cleanEmail)) {
-    return res.status(403).json({
-      success: false,
-      message: "❌ ခွင့်ပြုထားသော စာရင်းကိုင် Gmail မဟုတ်ပါ!",
-    });
+    return res
+      .status(403)
+      .json({
+        success: false,
+        message: "❌ ခွင့်ပြုထားသော စာရင်းကိုင် Gmail မဟုတ်ပါ!",
+      });
   }
-
-  try {
-    let pool = await sql.connect(dbConfig);
-    const result = await pool
-      .request()
-      .input("Phone", sql.VarChar(50), cleanEmail)
-      .query(
-        "SELECT Id, FullName, Phone, PasswordHash, Address, Role FROM Users WHERE Phone = @Phone AND Role = 'accountant'",
-      );
-
-    if (
-      result.recordset.length === 0 ||
-      !verifySecureHash(password, result.recordset[0].PasswordHash)
-    ) {
-      return res
-        .status(401)
-        .json({ success: false, message: "Gmail သို့မဟုတ် Password မှားယွင်းနေပါသည်" });
-    }
-
-    const u = result.recordset[0];
-    res.json({
-      success: true,
-      user: {
-        id: u.Id,
-        fullName: u.FullName,
-        email: u.Phone,
-        address: u.Address,
-        role: "accountant",
-        provider: "local",
-      },
-    });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+  const db = readDB();
+  const u = db.users.find(
+    (x) => x.phone === cleanEmail && x.role === "accountant",
+  );
+  if (!u || !verifySecureHash(password, u.passwordHash)) {
+    return res
+      .status(401)
+      .json({
+        success: false,
+        message: "Gmail သို့မဟုတ် Password မှားယွင်းနေပါသည်",
+      });
   }
+  res.json({
+    success: true,
+    user: {
+      id: u.id,
+      fullName: u.fullName,
+      email: u.phone,
+      address: u.address,
+      role: "accountant",
+      provider: "local",
+    },
+  });
 });
 
-// Broker မှ နေ့စဉ်ပေါက်ဈေး ပြင်ဆင်ရန် API
-app.post("https://leyar-market-api.onrender.com
-/api/
-ticker/broker-update", async (req, res) => {
-  const { id, newBuyPrice, newSellPrice, brokerEmail } = req.body;
-  if (!isAuthorizedBrokerGmail(brokerEmail)) {
-    return res.status(403).json({ success: false, message: "❌ ခွင့်ပြုထားသော ပွဲရုံ Gmail မဟုတ်ပါ" });
-  }
-  try {
-    let pool = await sql.connect(dbConfig);
-    await pool
-      .request()
-      .input("Id", sql.Int, Number(id))
-      .input("NewBuyPrice", sql.Decimal(18, 2), Number(newBuyPrice))
-      .input("NewSellPrice", sql.Decimal(18, 2), Number(newSellPrice))
-      .execute("sp_UpdateMarketPrice");
-    res.json({ success: true });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
-  }
-});
-
-// ၂၄။ Social OAuth Login (Google / Facebook / TikTok)
-app.get("https://leyar-market-api.onrender.com
-/api/
-auth/:provider", (req, res) => {
-  const { provider } = req.params;
-  const role = req.query.role === "broker" ? "broker" : "user";
-  const CALLBACK_URL = `http://localhost:3000/api/auth/${provider}/callback`;
-
-  if (provider === "google" && process.env.GOOGLE_CLIENT_ID) {
-    return res.redirect(`https://google.com{process.env.GOOGLE_CLIENT_ID}&redirect_uri=${encodeURIComponent(CALLBACK_URL)}&response_type=code&scope=email%20profile&state=${role}`);
-  }
-  if (provider === "facebook" && process.env.FACEBOOK_APP_ID) {
-    return res.redirect(
-      `https://facebook.com{process.env.FACEBOOK_APP_ID}&redirect_uri=${encodeURIComponent(CALLBACK_URL)}&scope=email,public_profile&state=${role}`,
-    );
-  }
-  if (provider === "tiktok" && process.env.TIKTOK_CLIENT_KEY) {
-    return res.redirect(
-      `https://tiktok.com{process.env.TIKTOK_CLIENT_KEY}&response_type=code&scope=user.info.basic&redirect_uri=${encodeURIComponent(CALLBACK_URL)}&state=${role}`,
-    );
-  }
-
-  return res.redirect(`/account?oauth_missing=${provider}`);
-});
-
-
-// ၂၆။ Admin မှ တောင်သူ၊ ကိုယ်စားလှယ်နှင့် စာရင်းကိုင် Register စာရင်းအားလုံး ကြည့်ရှုရန် API
-app.post("https://leyar-market-api.onrender.com
-/api/
-admin/users/list", async (req, res) => {
+// Admin Users Management
+app.post("/api/admin/users/list", (req, res) => {
   const { password } = req.body;
-  if (password !== ADMIN_PASSWORD) {
-    return res.status(401).json({ success: false, message: "ခွင့်ပြုချက် မရှိပါ" });
-  }
-  try {
-    let pool = await sql.connect(dbConfig);
-    // CreatedAt column မရှိသေးပါက အလိုအလျောက် ထပ်တိုးပေးခြင်း (လက်ရှိ data မပျက်စီးပါ)
-    await pool.request().query(`
-      IF COL_LENGTH('Users', 'CreatedAt') IS NULL
-      ALTER TABLE Users ADD CreatedAt DATETIME DEFAULT GETDATE();
-    `);
-
-    const result = await pool.request().query(`
-      SELECT Id, FullName, Phone, Address, Role, CreatedAt
-      FROM Users
-      ORDER BY Id DESC
-    `);
-
-    const formatted = result.recordset.map((u) => ({
-      id: u.Id,
-      fullName: u.FullName || "-",
-      account: u.Phone || "-", // Username သို့မဟုတ် Gmail
-      address: u.Address || "-",
-      role: u.Role || "user", // 'user' (တောင်သူ), 'broker' (ကိုယ်စားလှယ်), 'accountant' (စာရင်းကိုင်)
-      createdAt: u.CreatedAt || null,
-    }));
-
-    res.json({ success: true, users: formatted });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ success: false, message: err.message });
-  }
+  if (password !== ADMIN_PASSWORD)
+    return res
+      .status(401)
+      .json({ success: false, message: "ခွင့်ပြုချက် မရှိပါ" });
+  const db = readDB();
+  const formatted = db.users.map((u) => ({
+    id: u.id,
+    fullName: u.fullName || "-",
+    account: u.phone || "-",
+    address: u.address || "-",
+    role: u.role || "user",
+    createdAt: u.createdAt || null,
+  }));
+  res.json({ success: true, users: formatted });
 });
 
-// ၂၇။ Admin မှ Register စာရင်းထဲမှ အကောင့်တစ်ခုကို ဖျက်ရန် API
-app.post("https://leyar-market-api.onrender.com
-/api/
-admin/users/delete", async (req, res) => {
+app.post("/api/admin/users/delete", (req, res) => {
   const { id, password } = req.body;
-  if (password !== ADMIN_PASSWORD) {
-    return res.status(401).json({ success: false, message: "ခွင့်ပြုချက် မရှိပါ" });
-  }
-  try {
-    let pool = await sql.connect(dbConfig);
-    await pool
-      .request()
-      .input("Id", sql.Int, Number(id))
-      .query("DELETE FROM Users WHERE Id = @Id");
-
-    res.json({ success: true });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ success: false, message: err.message });
-  }
+  if (password !== ADMIN_PASSWORD)
+    return res
+      .status(401)
+      .json({ success: false, message: "ခွင့်ပြုချက် မရှိပါ" });
+  const db = readDB();
+  db.users = db.users.filter((u) => Number(u.id) !== Number(id));
+  writeDB(db);
+  res.json({ success: true });
 });
 
-
-app.listen(5000, () => {
-  console.log("Backend API is running on port 5000");
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => {
+  console.log(`Backend API is running on port ${PORT}`);
 });
