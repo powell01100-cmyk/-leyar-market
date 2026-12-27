@@ -16,7 +16,7 @@ export default defineConfig({
               for await (const chunk of req) chunks.push(chunk as Buffer);
               const body = chunks.length > 0 ? Buffer.concat(chunks) : undefined;
 
-              const targetRes = await fetch(`http://localhost:5000${req.url}`, {
+              const targetRes = await fetch(`https://leyar-market-api.onrender.com${req.url}`, {
                 method: req.method || "GET",
                 headers: {
                   ...(req.headers["content-type"]
