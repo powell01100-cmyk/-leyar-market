@@ -21,20 +21,46 @@ const MONGO_URI =
 
 const client = new MongoClient(MONGO_URI);
 let storeCol = null;
-
 const defaultData = {
   ticker: [
-    { id: 1, name: { en: "Black Sesame", my: "နှမ်းနက်" }, buyPrice: 9800, buyChange: 1.2, sellPrice: 9900, sellChange: 1.2, price: 9900, unit: "တစ်ပိဿာ", change: 1.2 },
-    { id: 2, name: { en: "White Sesame", my: "နှမ်းဖြူ" }, buyPrice: 8900, buyChange: 0.8, sellPrice: 9000, sellChange: 0.8, price: 9000, unit: "တစ်ပိဿာ", change: 0.8 },
-    { id: 3, name: { en: "Pigeon Pea", my: "ပဲစဉ်းငုံ" }, buyPrice: 3100, buyChange: 1.4, sellPrice: 3200, sellChange: 1.4, price: 3200, unit: "တစ်ပိဿာ", change: 1.4 },
-    { id: 4, name: { en: "Groundnut", my: "မြေပဲ" }, buyPrice: 48000, buyChange: 2.1, sellPrice: 49000, sellChange: 2.1, price: 49000, unit: "တစ်တင်း", change: 2.1 },
-    { id: 5, name: { en: "Onion", my: "ကြက်သွန်နီ" }, buyPrice: 1500, buyChange: 2.5, sellPrice: 1600, sellChange: 2.5, price: 1600, unit: "တစ်ပိဿာ", change: 2.5 },
-    { id: 6, name: { en: "Green Gram", my: "ပဲတီစိမ်း" }, buyPrice: 4200, buyChange: 0.9, sellPrice: 4300, sellChange: 0.9, price: 4300, unit: "တစ်ပိဿာ", change: 0.9 }
+    { id: 1, name: { en: "Black Sesame", my: "နှမ်းနက်" }, buyPrice: 9700, buyChange: -1.2, sellPrice: 9800, sellChange: -1.2, price: 9800, unit: "viss", change: -1.2 },
+    { id: 2, name: { en: "White Sesame", my: "နှမ်းဖြူ" }, buyPrice: 8800, buyChange: 0.9, sellPrice: 8900, sellChange: 0.9, price: 8900, unit: "viss", change: 0.9 },
+    { id: 3, name: { en: "Pigeon Pea", my: "ပဲစဉ်းငုံ" }, buyPrice: 3000, buyChange: 1.4, sellPrice: 3100, sellChange: 1.4, price: 3100, unit: "viss", change: 1.4 },
+    { id: 4, name: { en: "Groundnut", my: "မြေပဲ" }, buyPrice: 47000, buyChange: 2.1, sellPrice: 48000, sellChange: 2.1, price: 48000, unit: "basket", change: 2.1 },
+    { id: 5, name: { en: "Onion", my: "ကြက်သွန်နီ" }, buyPrice: 1400, buyChange: -2.5, sellPrice: 1500, sellChange: -2.5, price: 1500, unit: "viss", change: -2.5 },
+    { id: 6, name: { en: "Garlic", my: "ကြက်သွန်ဖြူ" }, buyPrice: 6400, buyChange: 0.6, sellPrice: 6500, sellChange: 0.6, price: 6500, unit: "viss", change: 0.6 },
+    { id: 7, name: { en: "Dried Chili", my: "ငရုတ်ခြောက်" }, buyPrice: 11800, buyChange: 3.2, sellPrice: 12000, sellChange: 3.2, price: 12000, unit: "viss", change: 3.2 },
+    { id: 8, name: { en: "Green Gram", my: "ပဲတီစိမ်း" }, buyPrice: 4100, buyChange: 0.4, sellPrice: 4200, sellChange: 0.4, price: 4200, unit: "viss", change: 0.4 },
+    { id: 9, name: { en: "Chickpea", my: "ကုလားပဲ" }, buyPrice: 3500, buyChange: -0.3, sellPrice: 3600, sellChange: -0.3, price: 3600, unit: "viss", change: -0.3 },
+    { id: 10, name: { en: "Cotton", my: "ဝါ" }, buyPrice: 2700, buyChange: 1.0, sellPrice: 2800, sellChange: 1.0, price: 2800, unit: "viss", change: 1.0 }
   ],
-  listings: [],
+  listings: [
+    { id: "l1", crop: "sesame", title: { en: "Black Sesame", my: "နှမ်းနက်" }, price: 9800, qty: 120, unit: "viss", location: { en: "Magway", my: "မကွေး" }, seller: { en: "U Kyaw Win", my: "ဦးကျော်ဝင်း" }, phone: "09 421 556 781", status: "active", date: "2026-12-12", image: "/crop/seasame-black.jpg" },
+    { id: "l2", crop: "sesame", title: { en: "White Sesame", my: "နှမ်းဖြူ" }, price: 8900, qty: 200, unit: "viss", location: { en: "Pakokku", my: "ပခုက္ကူ" }, seller: { en: "Daw Hla Myint", my: "ဒေါ်လှမြင့်" }, phone: "09 795 220 134", status: "active", date: "2026-12-12", image: "/crop/sesame-seed.jpg" },
+    { id: "l3", crop: "pigeonpea", title: { en: "Pigeon Pea", my: "ပဲစဉ်းငုံ" }, price: 3100, qty: 1500, unit: "viss", location: { en: "Myingyan", my: "မြင်းခြံ" }, seller: { en: "Ko Zaw Min", my: "ကိုဇော်မင်း" }, phone: "09 250 118 902", status: "active", date: "2026-12-12", image: "/crop/pigeon.jpg" },
+    { id: "l4", crop: "groundnut", title: { en: "Groundnut", my: "မြေပဲ" }, price: 48000, qty: 300, unit: "basket", location: { en: "Magway", my: "မကွေး" }, seller: { en: "U Aung Naing", my: "ဦးအောင်နိုင်" }, phone: "09 961 330 228", status: "active", date: "2026-12-11", image: "/crop/groundnut.jpg" },
+    { id: "l5", crop: "cotton", title: { en: "Cotton", my: "ဝါ" }, price: 2800, qty: 2500, unit: "viss", location: { en: "Meiktila", my: "မိတ္ထီလာ" }, seller: { en: "U Than Htay", my: "ဦးသန်းဌေး" }, phone: "09 444 812 307", status: "active", date: "2026-12-11", image: "/crop/cotton.jpg" },
+    { id: "l6", crop: "onion", title: { en: "Onion", my: "ကြက်သွန်နီ" }, price: 1500, qty: 3000, unit: "viss", location: { en: "Myittha", my: "မြစ်သား" }, seller: { en: "Ma Thida", my: "မသီတာ" }, phone: "09 772 019 455", status: "active", date: "2026-12-11", image: "/crop/onion.jpg" },
+    { id: "l7", crop: "garlic", title: { en: "Garlic", my: "ကြက်သွန်ဖြူ" }, price: 6500, qty: 400, unit: "viss", location: { en: "Aungban", my: "အောင်ပန်း" }, seller: { en: "U Sai Leng", my: "ဦးစိုင်းလင်း" }, phone: "09 251 663 019", status: "active", date: "2026-12-10", image: "/crop/garlic.jpg" },
+    { id: "l8", crop: "chili", title: { en: "Dried Chili", my: "ငရုတ်ခြောက်" }, price: 12000, qty: 250, unit: "viss", location: { en: "Monywa", my: "မုံရွာ" }, seller: { en: "Daw Khin Aye", my: "ဒေါ်ခင်အေး" }, phone: "09 420 118 776", status: "active", date: "2026-12-10", image: "/crop/chilie.jpg" },
+    { id: "l9", crop: "tomato", title: { en: "Tomato", my: "ခရမ်းချဉ်သီး" }, price: 1200, qty: 1800, unit: "viss", location: { en: "Kyaukpadaung", my: "ကျောက်ပန်းတောင်း" }, seller: { en: "Ko Min Thu", my: "ကိုမင်းသူ" }, phone: "09 788 340 912", status: "active", date: "2026-12-10", image: "/crop/Tomato.jpg" },
+    { id: "l10", crop: "beans", title: { en: "Green Gram", my: "ပဲတီစိမ်း" }, price: 4200, qty: 900, unit: "viss", location: { en: "Sagaing", my: "စစ်ကိုင်း" }, seller: { en: "U Win Naing", my: "ဦးဝင်းနိုင်" }, phone: "09 973 221 450", status: "active", date: "2026-12-09", image: "/crop/Green-beans.jpg" },
+    { id: "l11", crop: "beans", title: { en: "Chickpea", my: "ကုလားပဲ" }, price: 3600, qty: 1200, unit: "viss", location: { en: "Shwebo", my: "ရွှေဘို" }, seller: { en: "Daw Mya Mya", my: "ဒေါ်မြမြ" }, phone: "09 401 552 873", status: "active", date: "2026-12-09", image: "/crop/chickpea.jpg" },
+    { id: "l12", crop: "beans", title: { en: "Butter Bean", my: "ထောပတ်ပဲ" }, price: 25000, qty: 150, unit: "basket", location: { en: "Yamethin", my: "ရမည်းသင်း" }, seller: { en: "U Hla Tun", my: "ဦးလှထွန်း" }, phone: "09 254 007 661", status: "active", date: "2026-12-09", image: "/crop/butter-bean.jpg" }
+  ],
   products: [
-    { dbId: 1, id: "p1", name: { en: "Urea Fertilizer", my: "ယူရီးယား ဓာတ်မြေဩဇာ" }, category: "fertilizer", price: 85000, previousPrice: 82000, change: 3.7, unit: { en: "1 Bag (50kg)", my: "တစ်အိတ် (၅၀ ကီလို)" }, image: "/crop_medicine/urea.jpg", inStock: true },
-    { dbId: 2, id: "p2", name: { en: "NPK Compound", my: "ကွန်ပေါင်း ဓာတ်မြေဩဇာ" }, category: "fertilizer", price: 95000, previousPrice: 95000, change: 0, unit: { en: "1 Bag (50kg)", my: "တစ်အိတ် (၅၀ ကီလို)" }, image: "/crop_medicine/urea.jpg", inStock: true }
+    { dbId: 1, id: "p1", name: { en: "Urea 46% N", my: "ယူရီးယား ၄၆%" }, category: "fertilizer", price: 98000, previousPrice: 95000, change: 3.2, unit: { en: "50kg bag", my: "၅၀ ကီလို တစ်အိတ်" }, image: "/crop_medicine/urea.jpg", inStock: true },
+    { dbId: 2, id: "p2", name: { en: "Compound NPK 15-15-15", my: "ကွန်ပေါင်း NPK" }, category: "fertilizer", price: 112000, previousPrice: 112000, change: 0, unit: { en: "50kg bag", my: "၅၀ ကီလို တစ်အိတ်" }, image: "/crop_medicine/npk.jpg", inStock: true },
+    { dbId: 3, id: "p3", name: { en: "Organic Compost", my: "သဘာဝ မြေဩဇာ" }, category: "fertilizer", price: 25000, previousPrice: 25000, change: 0, unit: { en: "25kg bag", my: "၂၅ ကီလို တစ်အိတ်" }, image: "/crop_medicine/compost-.jpg", inStock: true },
+    { dbId: 4, id: "p4", name: { en: "Paw San Rice Seed", my: "ပေါ်ဆန်း မျိုးစပါး" }, category: "seed", price: 45000, previousPrice: 45000, change: 0, unit: { en: "basket", my: "တစ်တင်း" }, image: "/crop/rice-seed.jpg", inStock: true },
+    { dbId: 5, id: "p5", name: { en: "Hybrid Corn Seed", my: "ပြောင်းမျိုးစေ့" }, category: "seed", price: 38000, previousPrice: 38000, change: 0, unit: { en: "2kg pack", my: "၂ ကီလို တစ်ထုပ်" }, image: "/crop/corn-seed.jpg", inStock: true },
+    { dbId: 6, id: "p6", name: { en: "Black Sesame Seed", my: "နှမ်းနက်မျိုး" }, category: "seed", price: 18000, previousPrice: 18000, change: 0, unit: { en: "viss", my: "တစ်ပိဿာ" }, image: "/crop/sesame-seed.jpg", inStock: true },
+    { dbId: 7, id: "p7", name: { en: "Insecticide Spray 1L", my: "ပိုးသတ်ဆေး ၁လီတာ" }, category: "pesticide", price: 22000, previousPrice: 22000, change: 0, unit: { en: "bottle", my: "တစ်ပုလင်း" }, image: "/crop_medicine/petscide.jpg", inStock: true },
+    { dbId: 8, id: "p8", name: { en: "Fungicide Powder", my: "မှိုသတ်ဆေးမှုန့်" }, category: "pesticide", price: 15000, previousPrice: 15000, change: 0, unit: { en: "500g", my: "၅၀၀ ဂရမ် တစ်ထုပ်" }, image: "/crop_medicine/petscide-powder.jpg", inStock: true },
+    { dbId: 9, id: "p9", name: { en: "Steel Hoe", my: "ပေါက်တူး" }, category: "tool", price: 14000, previousPrice: 14000, change: 0, unit: { en: "piece", my: "တစ်ခု" }, image: "/product/hoe.jpg", inStock: true },
+    { dbId: 10, id: "p10", name: { en: "Knapsack Sprayer 16L", my: "ကျောပိုးဆေးဖျန်းစက်" }, category: "tool", price: 65000, previousPrice: 65000, change: 0, unit: { en: "piece", my: "တစ်လုံး" }, image: "/product/sprayer.jpg", inStock: true },
+    { dbId: 11, id: "p11", name: { en: "Sickle", my: "တံစဉ်" }, category: "tool", price: 6000, previousPrice: 6000, change: 0, unit: { en: "piece", my: "တစ်လက်" }, image: "/product/sickle.jpg", inStock: true },
+    { dbId: 12, id: "p12", name: { en: "Drip Irrigation Kit", my: "ရေစက်ချ စနစ်" }, category: "tool", price: 120000, previousPrice: 120000, change: 0, unit: { en: "set", my: "တစ်စုံ" }, image: "/product/drip.jpg", inStock: true }
   ],
   orders: [],
   users: [],
@@ -49,6 +75,34 @@ const defaultData = {
 };
 
 let memoryCache = JSON.parse(JSON.stringify(defaultData));
+
+async function initMongo() {
+  try {
+    await client.connect();
+    const db = client.db("leyar_market");
+    storeCol = db.collection("app_state");
+    const doc = await storeCol.findOne({ _id: "main" });
+    if (doc && doc.data) {
+      memoryCache = {
+        ...JSON.parse(JSON.stringify(defaultData)),
+        ...doc.data,
+        listings: doc.data.listings && doc.data.listings.length > 0 ? doc.data.listings : defaultData.listings,
+        products: doc.data.products && doc.data.products.length > 2 ? doc.data.products : defaultData.products,
+        ticker: doc.data.ticker && doc.data.ticker.length > 6 ? doc.data.ticker : defaultData.ticker,
+      };
+      await storeCol.updateOne({ _id: "main" }, { $set: { data: memoryCache } }, { upsert: true });
+      console.log("Loaded and seeded data from MongoDB Atlas!");
+    } else {
+      await storeCol.updateOne({ _id: "main" }, { $set: { data: memoryCache } }, { upsert: true });
+      console.log("Initialized MongoDB Atlas with full default data!");
+    }
+  } catch (err) {
+    console.error("MongoDB connection error:", err.message);
+  }
+}
+
+
+
 
 async function initMongo() {
   try {
