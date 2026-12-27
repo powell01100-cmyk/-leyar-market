@@ -114,7 +114,7 @@ function Account() {
     } catch {}
 
     try {
-    const listRes = await fetch("https://https://leyar-market-apiabout:sanitizedlistings?all=1");
+    const listRes = await fetch("https://https://leyar-market-api.onrender.comlistings?all=1");
 
       const listData = await listRes.json();
       if (Array.isArray(listData)) {
@@ -169,7 +169,7 @@ function Account() {
     setLoading(true);
     try {
       if (mode === "forgot") {
-  const res = await fetch("https://https://leyar-market-apiabout:sanitizedusers/forgot-password", {
+  const res = await fetch("https://https://leyar-market-api.onrender.comusers/forgot-password", {
 
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -189,7 +189,7 @@ function Account() {
         return;
       }
 
-     const url = mode === "login" ? "https://https://leyar-market-apiabout:sanitizedusers/login" : "https://https://leyar-market-apiabout:sanitizedusers/register";
+     const url = mode === "login" ? "https://https://leyar-market-api.onrender.comusers/login" : "https://https://leyar-market-api.onrender.comusers/register";
 
       const payload =
         mode === "login"
@@ -226,7 +226,7 @@ function Account() {
     setError("");
     setLoading(true);
     try {
-      const baseEndpoint = portal === "accountant" ? "https://https://leyar-market-apiabout:sanitizedaccountants" : "https://https://leyar-market-apiabout:sanitizedbrokers";
+      const baseEndpoint = portal === "accountant" ? "https://https://leyar-market-api.onrender.comaccountants" : "https://https://leyar-market-api.onrender.combrokers";
       const url = mode === "register" ? `${baseEndpoint}/register` : `${baseEndpoint}/login`;
       const res = await fetch(url, {
         method: "POST",
@@ -268,7 +268,7 @@ function Account() {
   const handleToggleMyListing = async (item: MyListing) => {
     const nextStatus = item.status === "sold" ? "active" : "sold";
     try {
-      const res = await fetch("https://https://leyar-market-apiabout:sanitizedlistings/status", {
+      const res = await fetch("https://https://leyar-market-api.onrender.comlistings/status", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

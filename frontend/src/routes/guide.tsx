@@ -56,7 +56,7 @@ function UserGuide() {
   const [selectedId, setSelectedId] = useState<string>("meiktila");
 
   useEffect(() => {
-    fetch("https://https://leyar-market-apiabout:sanitizedshop-info")
+    fetch("https://https://leyar-market-api.onrender.comshop-info")
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data?.branches) && data.branches.length > 0) {
