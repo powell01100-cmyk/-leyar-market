@@ -89,7 +89,7 @@ export function ListingCard({ l }: { l: Listing }) {
     e.preventDefault();
     setSaving(true);
     try {
-      const res = await fetch("https://https://leyar-market-api.onrender.comlistings/edit", {
+      const res = await fetch("https://leyar-market-api.onrender.com/api/listings/edit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -121,7 +121,7 @@ export function ListingCard({ l }: { l: Listing }) {
   const handleMarkSold = async () => {
     setMenuOpen(false);
     try {
-      const res = await fetch("https://https://leyar-market-api.onrender.comlistings/status", {
+      const res = await fetch("https://leyar-market-api.onrender.com/api/listings/status", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: l.id, status: "sold", password: adminPassword }),
@@ -137,7 +137,7 @@ export function ListingCard({ l }: { l: Listing }) {
   const confirmDelete = async () => {
     setSaving(true);
     try {
-      const res = await fetch("https://https://leyar-market-api.onrender.comlistings/delete", {
+      const res = await fetch("https://leyar-market-api.onrender.com/api/listings/delete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: l.id, password: adminPassword }),

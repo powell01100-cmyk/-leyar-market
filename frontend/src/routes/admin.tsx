@@ -221,7 +221,7 @@ function AdminDashboard() {
       if (bgFile) {
         const fd = new FormData();
         fd.append("image", bgFile);
-        const up = await fetch("https://https://leyar-market-api.onrender.comupload", { method: "POST", body: fd });
+        const up = await fetch("https://leyar-market-api.onrender.com/api/upload", { method: "POST", body: fd });
         const d = await up.json();
         if (up.ok && d.success) finalBg = d.imagePath;
       }
@@ -229,12 +229,12 @@ function AdminDashboard() {
       if (logoFile) {
         const fd = new FormData();
         fd.append("image", logoFile);
-        const up = await fetch("https://https://leyar-market-api.onrender.comupload", { method: "POST", body: fd });
+        const up = await fetch("https://leyar-market-api.onrender.com/api/upload", { method: "POST", body: fd });
         const d = await up.json();
         if (up.ok && d.success) finalLogo = d.imagePath;
       }
 
-      const res = await fetch("https://https://leyar-market-api.onrender.comshop-info/update", {
+      const res = await fetch("https://leyar-market-api.onrender.com/api/shop-info/update", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ loginBg: finalBg, loginLogo: finalLogo, password: adminPassword }),
@@ -305,7 +305,7 @@ function AdminDashboard() {
   const [editingIdx, setEditingIdx] = useState(0);
 
   const fetchShopInfo = async () => {
-    const res = await fetch("https://https://leyar-market-api.onrender.comshop-info");
+    const res = await fetch("https://leyar-market-api.onrender.com/api/shop-info");
     if (res.ok) {
       const data = await res.json();
       if (Array.isArray(data?.branches)) {
@@ -336,7 +336,7 @@ function AdminDashboard() {
     const updatedList = [...allowedBrokers, clean];
     setLoading(true);
     try {
-      const res = await fetch("https://https://leyar-market-api.onrender.comshop-info/update", {
+      const res = await fetch("https://leyar-market-api.onrender.com/api/shop-info/update", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ allowedBrokers: updatedList, password: adminPassword }),
@@ -354,7 +354,7 @@ function AdminDashboard() {
     const updatedList = allowedBrokers.filter((e) => e !== emailToRemove);
     setLoading(true);
     try {
-      const res = await fetch("https://https://leyar-market-api.onrender.comshop-info/update", {
+      const res = await fetch("https://leyar-market-api.onrender.com/api/shop-info/update", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ allowedBrokers: updatedList, password: adminPassword }),
@@ -380,7 +380,7 @@ function AdminDashboard() {
     const updatedList = [...allowedAccountants, clean];
     setLoading(true);
     try {
-      const res = await fetch("https://https://leyar-market-api.onrender.comshop-info/update", {
+      const res = await fetch("https://leyar-market-api.onrender.com/api/shop-info/update", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ allowedAccountants: updatedList, password: adminPassword }),
@@ -398,7 +398,7 @@ function AdminDashboard() {
     const updatedList = allowedAccountants.filter((e) => e !== emailToRemove);
     setLoading(true);
     try {
-      const res = await fetch("https://https://leyar-market-api.onrender.comshop-info/update", {
+      const res = await fetch("https://leyar-market-api.onrender.com/api/shop-info/update", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ allowedAccountants: updatedList, password: adminPassword }),
@@ -417,14 +417,14 @@ function AdminDashboard() {
     try {
       const formData = new FormData();
       formData.append("image", file);
-      const upRes = await fetch("https://https://leyar-market-api.onrender.comupload", { method: "POST", body: formData });
+      const upRes = await fetch("https://leyar-market-api.onrender.com/api/upload", { method: "POST", body: formData });
       const upData = await upRes.json();
       if (upRes.ok && upData.success && upData.imagePath) {
         const nextAccounts = paymentAccounts.map((p) =>
           p.id === payId ? { ...p, qrImage: upData.imagePath } : p,
         );
         setPaymentAccounts(nextAccounts);
-        await fetch("https://https://leyar-market-api.onrender.comshop-info/update", {
+        await fetch("https://leyar-market-api.onrender.com/api/shop-info/update", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ paymentAccounts: nextAccounts, password: adminPassword }),
@@ -438,7 +438,7 @@ function AdminDashboard() {
   const handleSavePaymentAccounts = async () => {
     setLoading(true);
     try {
-      const res = await fetch("https://https://leyar-market-api.onrender.comshop-info/update", {
+      const res = await fetch("https://leyar-market-api.onrender.com/api/shop-info/update", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ paymentAccounts, password: adminPassword }),
@@ -481,7 +481,7 @@ function AdminDashboard() {
         return;
       }
 
-      const res = await fetch("https://https://leyar-market-api.onrender.comshop-info/update", {
+      const res = await fetch("https://leyar-market-api.onrender.com/api/shop-info/update", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ branches: normalizedBranches, password: adminPassword }),
@@ -542,7 +542,7 @@ function AdminDashboard() {
 
     setLoading(true);
     try {
-      const res = await fetch("https://https://leyar-market-api.onrender.comadmin/login", {
+      const res = await fetch("https://leyar-market-api.onrender.com/api/admin/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -571,7 +571,7 @@ function AdminDashboard() {
   };
 
   const fetchPrices = async () => {
-    const res = await fetch("https://https://leyar-market-api.onrender.comticker");
+    const res = await fetch("https://leyar-market-api.onrender.com/api/ticker");
     const data = await res.json();
     setItems(data);
     const bMap: Record<number, string> = {};
@@ -585,13 +585,13 @@ function AdminDashboard() {
   };
 
   const fetchListings = async () => {
-    const res = await fetch("https://https://leyar-market-api.onrender.comlistings?all=1");
+    const res = await fetch("https://leyar-market-api.onrender.com/api/listings?all=1");
     const data = await res.json();
     setListings(data);
   };
 
   const fetchProducts = async () => {
-    const res = await fetch("https://https://leyar-market-api.onrender.comproducts");
+    const res = await fetch("https://leyar-market-api.onrender.com/api/products");
     const data = await res.json();
     setProducts(data);
     const priceMap: Record<number, string> = {};
@@ -605,7 +605,7 @@ function AdminDashboard() {
   };
 
   const fetchOrders = async (pass = adminPassword) => {
-    const res = await fetch("https://https://leyar-market-api.onrender.comorders/list", {
+    const res = await fetch("https://leyar-market-api.onrender.com/api/orders/list", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ password: pass }),
@@ -617,7 +617,7 @@ function AdminDashboard() {
   };
 
   const fetchUsers = async (pass = adminPassword) => {
-    const res = await fetch("https://https://leyar-market-api.onrender.comadmin/users/list", {
+    const res = await fetch("https://leyar-market-api.onrender.com/api/admin/users/list", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ password: pass }),
@@ -636,7 +636,7 @@ function AdminDashboard() {
     setLoading(true);
     setMsg("");
     try {
-      const res = await fetch("https://https://leyar-market-api.onrender.comadmin/users/delete", {
+      const res = await fetch("https://leyar-market-api.onrender.com/api/admin/users/delete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: userItem.id, password: adminPassword }),
@@ -670,7 +670,7 @@ function AdminDashboard() {
     setLoading(true);
     setMsg("");
     try {
-      const res = await fetch("https://https://leyar-market-api.onrender.comticker/update", {
+      const res = await fetch("https://leyar-market-api.onrender.com/api/ticker/update", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -697,7 +697,7 @@ function AdminDashboard() {
     setMsg("");
     const nextStatus = item.status === "sold" ? "active" : "sold";
     try {
-      const res = await fetch("https://https://leyar-market-api.onrender.comlistings/status", {
+      const res = await fetch("https://leyar-market-api.onrender.com/api/listings/status", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -726,7 +726,7 @@ function AdminDashboard() {
     setLoading(true);
     setMsg("");
     try {
-      const res = await fetch("https://https://leyar-market-api.onrender.comlistings/delete", {
+      const res = await fetch("https://leyar-market-api.onrender.com/api/listings/delete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, password: adminPassword }),
@@ -752,7 +752,7 @@ function AdminDashboard() {
       if (listingImageFile) {
         const fd = new FormData();
         fd.append("image", listingImageFile);
-        const upRes = await fetch("https://https://leyar-market-api.onrender.comupload", { method: "POST", body: fd });
+        const upRes = await fetch("https://leyar-market-api.onrender.com/api/upload", { method: "POST", body: fd });
         const upData = await upRes.json();
         if (
           !upRes.ok ||
@@ -772,7 +772,7 @@ function AdminDashboard() {
       const cropSlug =
         newListing.titleEn.trim().toLowerCase().replace(/\s+/g, "-") || `crop-${Date.now()}`;
 
-      const res = await fetch("https://https://leyar-market-api.onrender.comlistings", {
+      const res = await fetch("https://leyar-market-api.onrender.com/api/listings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -871,14 +871,14 @@ function AdminDashboard() {
       if (imageFile) {
         const formData = new FormData();
         formData.append("image", imageFile);
-        const upRes = await fetch("https://https://leyar-market-api.onrender.comupload", { method: "POST", body: formData });
+        const upRes = await fetch("https://leyar-market-api.onrender.com/api/upload", { method: "POST", body: formData });
         const upData = await upRes.json();
         if (upRes.ok && upData.success) {
           uploadedPath = upData.imagePath;
         }
       }
 
-      const res = await fetch("https://https://leyar-market-api.onrender.comproducts/add", {
+      const res = await fetch("https://leyar-market-api.onrender.com/api/products/add", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...newProd, imagePath: uploadedPath, password: adminPassword }),
@@ -909,7 +909,7 @@ function AdminDashboard() {
     setLoading(true);
     setMsg("");
     try {
-      const res = await fetch("https://https://leyar-market-api.onrender.comproducts/update", {
+      const res = await fetch("https://leyar-market-api.onrender.com/api/products/update", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -936,7 +936,7 @@ function AdminDashboard() {
     setMsg("");
     const nextStatus = order.status === "completed" ? "pending" : "completed";
     try {
-      const res = await fetch("https://https://leyar-market-api.onrender.comorders/status", {
+      const res = await fetch("https://leyar-market-api.onrender.com/api/orders/status", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -964,7 +964,7 @@ function AdminDashboard() {
   const handleVerifyPayment = async (orderId: number) => {
     setLoading(true);
     try {
-      const res = await fetch("https://https://leyar-market-api.onrender.comorders/verify-payment", {
+      const res = await fetch("https://leyar-market-api.onrender.com/api/orders/verify-payment", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: orderId, paymentStatus: "verified", password: adminPassword }),

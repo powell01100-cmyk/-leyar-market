@@ -66,7 +66,7 @@ function Market() {
   const handleAdminMarkSold = async (id: string) => {
     setAdminBusyId(id);
     try {
-      const res = await fetch("https://https://leyar-market-api.onrender.comlistings/status", {
+      const res = await fetch("https://leyar-market-api.onrender.com/api/listings/status", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, status: "sold", password: adminPassword }),
@@ -96,7 +96,7 @@ else {
 
     setAdminBusyId(id);
     try {
-      const res = await fetch("https://https://leyar-market-api.onrender.comlistings/delete", {
+      const res = await fetch("https://leyar-market-api.onrender.com/api/listings/delete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, password: adminPassword }),
