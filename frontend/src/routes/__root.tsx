@@ -119,14 +119,29 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   notFoundComponent: NotFoundComponent,
   errorComponent: ErrorComponent,
 });
+
 function RootShell({ children }: { children: ReactNode }) {
   const svgNs = "http://" + "www.w3.org/2000/svg";
   const svgIcon = `<svg xmlns="${svgNs}" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="10" fill="#059669"/><circle cx="27" cy="12" r="5.5" fill="#FBBF24"/><path d="M4 27C10 22.5 17 23 23 26.5C27.5 29 32 28.5 36 26V32C36 33.6569 34.6569 35 33 35H7C5.34315 35 4 33.6569 4 32V27Z" fill="#A7F3D0" fill-opacity="0.45"/><path d="M19 31V11" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/><path d="M19 23C13.5 23 10 19.2 10 14C15.2 14 19 17.5 19 23Z" fill="#FFFFFF" fill-opacity="0.95"/><path d="M19 18.5C24 18.5 27.5 15.2 27.5 10.5C22.8 10.5 19 13.8 19 18.5Z" fill="#FDE68A"/><circle cx="19" cy="8.5" r="2" fill="#FBBF24"/><circle cx="15.8" cy="11.2" r="1.5" fill="#FDE68A"/></svg>`;
   const faviconHref = `data:image/svg+xml,${encodeURIComponent(svgIcon)}`;
 
+  const themeInitScript = `
+    (function() {
+      try {
+        var t = localStorage.getItem('theme') || localStorage.getItem('leyar-theme') || localStorage.getItem('vite-ui-theme');
+        var isDark = t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (isDark) {
+          document.documentElement.classList.add('dark');
+          document.documentElement.style.backgroundColor = '#09090b';
+        }
+      } catch (e) {}
+    })();
+  `;
+
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <link rel="icon" type="image/svg+xml" href={faviconHref} />
         <HeadContent />
       </head>
@@ -137,6 +152,7 @@ function RootShell({ children }: { children: ReactNode }) {
     </html>
   );
 }
+
 
 
 

@@ -113,7 +113,8 @@ type AdminUserRecord = {
 };
 
 function AdminDashboard() {
-  const { isAdmin, adminPassword, loginAdmin, logoutAdmin } = useAuth();
+const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth();
+
   const { lang } = useLang();
 
   const [usernameInput, setUsernameInput] = useState("");
@@ -1034,7 +1035,9 @@ function AdminDashboard() {
     `);
     win.document.close();
   };
-
+  if (!isAuthReady) {
+    return <div className="fixed inset-0 z-50 h-screen w-screen bg-[#071912]" />;
+  }
   if (!isAdmin || !adminPassword) {
     return (
       <div className="fixed inset-0 z-50 grid h-screen w-screen grid-cols-1 overflow-y-auto bg-gradient-to-br from-[#0c271c] via-[#071912] to-[#040f0a] text-white lg:grid-cols-12">

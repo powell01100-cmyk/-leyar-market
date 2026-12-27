@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
 
 export type User = {
   id: number;
@@ -7,7 +7,7 @@ export type User = {
   email?: string;
   phone?: string;
   address?: string;
-   role: "user" | "broker" | "accountant";
+  role: "user" | "broker" | "accountant";
   provider?: "local" | "google" | "facebook" | "tiktok";
 };
 
@@ -18,6 +18,7 @@ type AuthCtx = {
 
   isAdmin: boolean;
   adminPassword: string;
+  isAuthReady: boolean;
   loginAdmin: (password: string) => void;
   logoutAdmin: () => void;
 };
@@ -28,40 +29,31 @@ const AuthContext = createContext<AuthCtx>({
   logoutUser: () => {},
   isAdmin: false,
   adminPassword: "",
+  isAuthReady: false,
   loginAdmin: () => {},
   logoutAdmin: () => {},
 });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(() => {
-    if (typeof window === "undefined") return null;
+  const [user, setUser] = useState<User | null>(null);
+  const [adminPassword, setAdminPassword] = useState<string>("");
+  const [isAdmin, setIsAdmin] = useState<boolean>(false);
+  const [isAuthReady, setIsAuthReady] = useState<boolean>(false);
+
+  useEffect(() => {
     try {
       const savedUser = localStorage.getItem("leyar-user");
-      return savedUser ? JSON.parse(savedUser) : null;
-    } catch {
-      return null;
-    }
-  });
+      if (savedUser) setUser(JSON.parse(savedUser));
 
-  const [adminPassword, setAdminPassword] = useState<string>(() => {
-    if (typeof window === "undefined") return "";
-    try {
-      return localStorage.getItem("leyar-admin") || sessionStorage.getItem("leyar-admin") || "";
-    } catch {
-      return "";
-    }
-  });
+      const savedAdmin = localStorage.getItem("leyar-admin") || sessionStorage.getItem("leyar-admin") || "";
+      if (savedAdmin) {
+        setAdminPassword(savedAdmin);
+        setIsAdmin(true);
+      }
+    } catch {}
+    setIsAuthReady(true);
+  }, []);
 
-  const [isAdmin, setIsAdmin] = useState<boolean>(() => {
-    if (typeof window === "undefined") return false;
-    try {
-      return Boolean(localStorage.getItem("leyar-admin") || sessionStorage.getItem("leyar-admin"));
-    } catch {
-      return false;
-    }
-  });
-
-  // Broker သို့မဟုတ် User ဝင်လိုက်ပါက Admin ကို အလိုအလျောက် ပိတ်မည်
   const loginUser = (u: User) => {
     setUser(u);
     localStorage.setItem("leyar-user", JSON.stringify(u));
@@ -77,7 +69,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem("leyar-user");
   };
 
-  // Admin ဝင်လိုက်ပါက Broker / User အကောင့်ကို အလိုအလျောက် ပိတ်မည်
   const loginAdmin = (password: string) => {
     setIsAdmin(true);
     setAdminPassword(password);
@@ -103,6 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         logoutUser,
         isAdmin,
         adminPassword,
+        isAuthReady,
         loginAdmin,
         logoutAdmin,
       }}
