@@ -53,9 +53,7 @@ function Ticker() {
 
   useEffect(() => {
     const loadPrices = () => {
-      fetch("https://leyar-market-api.onrender.com
-/api/
-ticker")
+      fetch("https://https://leyar-market-apiabout:sanitizedticker")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {
@@ -221,9 +219,7 @@ function CartSheet() {
   const fetchOnlineOrdersList = async () => {
     setLoadingOrders(true);
     try {
-      const res = await fetch("https://leyar-market-api.onrender.com
-/api/
-orders");
+      const res = await fetch("https://https://leyar-market-apiabout:sanitizedorders");
       const data = await res.json();
       if (Array.isArray(data)) {
         setOnlineOrders(data);
@@ -240,9 +236,7 @@ orders");
 
   const handleVerifyOrder = async (orderId: number, status: "verified" | "rejected") => {
     try {
-      const res = await fetch("https://leyar-market-api.onrender.com
-/api/
-orders/verify", {
+      const res = await fetch("https://https://leyar-market-apiabout:sanitizedorders/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: orderId, status }),
@@ -306,9 +300,7 @@ orders/verify", {
   // Admin သိမ်းဆည်းထားသော QR Code နှင့် Pay အကောင့်များ လှမ်းယူခြင်း
   useEffect(() => {
     if (!open) return;
-    fetch("https://leyar-market-api.onrender.com
-/api/
-shop-info")
+    fetch("https://https://leyar-market-apiabout:sanitizedshop-info")
       .then((r) => r.json())
       .then((data) => {
         if (Array.isArray(data?.paymentAccounts) && data.paymentAccounts.length > 0) {
@@ -359,9 +351,7 @@ shop-info")
     try {
       const formData = new FormData();
       formData.append("image", file);
-      const res = await fetch("https://leyar-market-api.onrender.com
-/api/
-upload", { method: "POST", body: formData });
+      const res = await fetch("https://https://leyar-market-apiabout:sanitizedupload", { method: "POST", body: formData });
       const data = await res.json();
       if (res.ok && data.success && data.imagePath) {
         setPaymentSlipUrl(data.imagePath);
@@ -394,9 +384,7 @@ upload", { method: "POST", body: formData });
 
     setOrdering(true);
     try {
-      const res = await fetch("https://leyar-market-api.onrender.com
-/api/
-orders", {
+      const res = await fetch("https://https://leyar-market-apiabout:sanitizedorders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

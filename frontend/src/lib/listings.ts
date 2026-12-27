@@ -7,9 +7,7 @@ export function useListings() {
 
   const fetchListings = async () => {
     try {
-      const res = await fetch("https://leyar-market-api.onrender.com
-/api/
-listings");
+      const res = await fetch("https://https://leyar-market-apiabout:sanitizedlistings");
       const data = await res.json();
       if (Array.isArray(data)) {
         setDbListings(data);
@@ -29,9 +27,7 @@ listings");
 
   const addListing = async (l: Listing): Promise<void> => {
     try {
-      const res = await fetch("https://leyar-market-api.onrender.com
-/api/
-listings", {
+      const res = await fetch("https://https://leyar-market-apiabout:sanitizedlistings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(l),

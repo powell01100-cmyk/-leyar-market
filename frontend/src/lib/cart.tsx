@@ -46,9 +46,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const refreshCatalog = async () => {
     try {
-      const res = await fetch("https://leyar-market-api.onrender.com
-/api/
-products");
+      const res = await fetch("https://https://leyar-market-apiabout:sanitizedproducts");
       const data = await res.json();
       if (Array.isArray(data) && data.length > 0) {
         setCatalog(data);

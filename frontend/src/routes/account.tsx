@@ -114,9 +114,8 @@ function Account() {
     } catch {}
 
     try {
-      const listRes = await fetch("https://leyar-market-api.onrender.com
-/api/
-listings?all=1");
+    const listRes = await fetch("https://https://leyar-market-apiabout:sanitizedlistings?all=1");
+
       const listData = await listRes.json();
       if (Array.isArray(listData)) {
         setMyListings(listData.filter((item: MyListing) => item.phone === identifier));
@@ -170,9 +169,8 @@ listings?all=1");
     setLoading(true);
     try {
       if (mode === "forgot") {
-        const res = await fetch("https://leyar-market-api.onrender.com
-/api/
-users/forgot-password", {
+  const res = await fetch("https://https://leyar-market-apiabout:sanitizedusers/forgot-password", {
+
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ username: cleanIdentifier }),
@@ -191,11 +189,8 @@ users/forgot-password", {
         return;
       }
 
-      const url = mode === "login" ? "https://leyar-market-api.onrender.com
-/api/
-users/login" : "https://leyar-market-api.onrender.com
-/api/
-users/register";
+     const url = mode === "login" ? "https://https://leyar-market-apiabout:sanitizedusers/login" : "https://https://leyar-market-apiabout:sanitizedusers/register";
+
       const payload =
         mode === "login"
           ? { username: cleanIdentifier, password }
@@ -231,11 +226,7 @@ users/register";
     setError("");
     setLoading(true);
     try {
-      const baseEndpoint = portal === "accountant" ? "https://leyar-market-api.onrender.com
-/api/
-accountants" : "https://leyar-market-api.onrender.com
-/api/
-brokers";
+      const baseEndpoint = portal === "accountant" ? "https://https://leyar-market-apiabout:sanitizedaccountants" : "https://https://leyar-market-apiabout:sanitizedbrokers";
       const url = mode === "register" ? `${baseEndpoint}/register` : `${baseEndpoint}/login`;
       const res = await fetch(url, {
         method: "POST",
@@ -277,9 +268,7 @@ brokers";
   const handleToggleMyListing = async (item: MyListing) => {
     const nextStatus = item.status === "sold" ? "active" : "sold";
     try {
-      const res = await fetch("https://leyar-market-api.onrender.com
-/api/
-listings/status", {
+      const res = await fetch("https://https://leyar-market-apiabout:sanitizedlistings/status", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
