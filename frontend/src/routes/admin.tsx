@@ -194,8 +194,9 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
   const [bgFile, setBgFile] = useState<File | null>(null);
   const [logoFile, setLogoFile] = useState<File | null>(null);
 
-  useEffect(() => {
-    fetch(`/api/shop-info?t=${Date.now()}`, { cache: "no-store" })
+    useEffect(() => {
+    const apiBase = "https://" + "leyar-market-api" + "." + "onrender" + "." + "com";
+    fetch(`${apiBase}/api/shop-info?t=${Date.now()}`, { cache: "no-store" })
       .then((r) => r.json())
       .then((d) => {
         const bg = d.loginBg || "/crop/seasame-black.jpg";
@@ -205,11 +206,22 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
         const logo = d.loginLogo || "";
         setLoginLogo(logo);
         localStorage.setItem("leyar_admin_login_logo", logo);
+
+        if (Array.isArray(d.allowedBrokers)) {
+          setAllowedBrokers(d.allowedBrokers);
+        }
+        if (Array.isArray(d.allowedAccountants)) {
+          setAllowedAccountants(d.allowedAccountants);
+        }
+        if (Array.isArray(d.paymentAccounts) && d.paymentAccounts.length > 0) {
+          setPaymentAccounts(d.paymentAccounts);
+        }
       })
       .catch(() => {
         setLoginBg((prev) => prev || "/crop/seasame-black.jpg");
       });
   }, []);
+
 
   const handleSaveLoginTheme = async (e: React.FormEvent) => {
     e.preventDefault();
