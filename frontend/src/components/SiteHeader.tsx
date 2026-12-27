@@ -309,13 +309,17 @@ function CartSheet() {
       })
       .catch(() => {});
   }, [open]);
-   useEffect(() => {
-    if (user && mode === "ONLINE" && !canUsePos) {
+  useEffect(() => {
+    if (user?.role === "user" && mode === "ONLINE") {
       setCustomerName((prev) => prev || user.fullName || "");
       setPhone((prev) => prev || user.phone || "");
       setAddress((prev) => prev || user.address || "");
+    } else {
+      setCustomerName("");
+      setPhone("");
+      setAddress("");
     }
-  }, [user, mode, canUsePos]);
+  }, [user, mode]);
 
 
 
