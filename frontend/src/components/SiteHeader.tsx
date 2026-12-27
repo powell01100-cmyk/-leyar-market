@@ -53,7 +53,8 @@ function Ticker() {
 
   useEffect(() => {
     const loadPrices = () => {
-      fetch("https://leyar-market-api.onrender.com/api/
+      fetch("https://leyar-market-api.onrender.com
+/api/
 ticker")
         .then((res) => res.json())
         .then((data) => {
@@ -220,7 +221,8 @@ function CartSheet() {
   const fetchOnlineOrdersList = async () => {
     setLoadingOrders(true);
     try {
-      const res = await fetch("https://leyar-market-api.onrender.com/api/
+      const res = await fetch("https://leyar-market-api.onrender.com
+/api/
 orders");
       const data = await res.json();
       if (Array.isArray(data)) {
@@ -238,7 +240,8 @@ orders");
 
   const handleVerifyOrder = async (orderId: number, status: "verified" | "rejected") => {
     try {
-      const res = await fetch("https://leyar-market-api.onrender.com/api/
+      const res = await fetch("https://leyar-market-api.onrender.com
+/api/
 orders/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -303,7 +306,8 @@ orders/verify", {
   // Admin သိမ်းဆည်းထားသော QR Code နှင့် Pay အကောင့်များ လှမ်းယူခြင်း
   useEffect(() => {
     if (!open) return;
-    fetch("https://leyar-market-api.onrender.com/api/
+    fetch("https://leyar-market-api.onrender.com
+/api/
 shop-info")
       .then((r) => r.json())
       .then((data) => {
@@ -355,7 +359,8 @@ shop-info")
     try {
       const formData = new FormData();
       formData.append("image", file);
-      const res = await fetch("https://leyar-market-api.onrender.com/api/
+      const res = await fetch("https://leyar-market-api.onrender.com
+/api/
 upload", { method: "POST", body: formData });
       const data = await res.json();
       if (res.ok && data.success && data.imagePath) {
@@ -389,7 +394,8 @@ upload", { method: "POST", body: formData });
 
     setOrdering(true);
     try {
-      const res = await fetch("https://leyar-market-api.onrender.com/api/
+      const res = await fetch("https://leyar-market-api.onrender.com
+/api/
 orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

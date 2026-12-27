@@ -7,13 +7,17 @@ const apiProxyMiddleware = async (req: any, res: any, next: any) => {
     for await (const chunk of req) chunks.push(chunk as Buffer);
     const body = chunks.length > 0 ? Buffer.concat(chunks) : undefined;
 
-    const targetRes = await fetch(`https://leyar-market-api.onrender.com${req.url}`, {
-      method: req.method || "GET",
-      headers: {
-        ...(req.headers["content-type"] ? { "content-type": req.headers["content-type"] } : {}),
+    const targetRes = await fetch(
+      `https://leyar-market-api.onrender.com
+${req.url}`,
+      {
+        method: req.method || "GET",
+        headers: {
+          ...(req.headers["content-type"] ? { "content-type": req.headers["content-type"] } : {}),
+        },
+        ...(body && req.method !== "GET" && req.method !== "HEAD" ? { body } : {}),
       },
-      ...(body && req.method !== "GET" && req.method !== "HEAD" ? { body } : {}),
-    });
+    );
 
     res.statusCode = targetRes.status;
     targetRes.headers.forEach((value, key) => {

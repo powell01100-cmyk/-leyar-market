@@ -34,8 +34,10 @@
       "mapQuery": "Taunggyi Myoma Market, Myanmar"
     }
   ],
-  "loginBg": "/uploads/1798191320138.jpg",
-  "loginLogo": "/uploads/1798191320186.jpg",
+  "loginBg": "https://leyar-market-api.onrender.com/uploads/
+1798191320138.jpg",
+  "loginLogo": "https://leyar-market-api.onrender.com/uploads/
+1798191320186.jpg",
   "allowedBrokers": [
     "powell01100@gmail.com"
   ],
@@ -45,7 +47,8 @@
       "label": "KBZPay",
       "accountName": "Lèyar Market",
       "accountPhone": "09 790 001 111",
-      "qrImage": "/uploads/1798258866255.jpg",
+      "qrImage": "https://leyar-market-api.onrender.com/uploads/
+1798258866255.jpg",
       "color": "bg-[#0054A6] text-white border-[#0054A6]",
       "badgeText": "KBZ",
       "badgeBg": "bg-[#0054A6] text-white"
@@ -55,7 +58,8 @@
       "label": "WavePay",
       "accountName": "Lèyar Market",
       "accountPhone": "09 790 001 111",
-      "qrImage": "/uploads/1798289712726.png",
+      "qrImage": "https://leyar-market-api.onrender.com/uploads/
+1798289712726.png",
       "color": "bg-[#FFD200] text-zinc-950 border-[#FFD200]",
       "badgeText": "Wave",
       "badgeBg": "bg-[#FFD200] text-zinc-950"

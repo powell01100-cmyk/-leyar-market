@@ -114,7 +114,8 @@ function Account() {
     } catch {}
 
     try {
-      const listRes = await fetch("https://leyar-market-api.onrender.com/api/
+      const listRes = await fetch("https://leyar-market-api.onrender.com
+/api/
 listings?all=1");
       const listData = await listRes.json();
       if (Array.isArray(listData)) {
@@ -169,7 +170,8 @@ listings?all=1");
     setLoading(true);
     try {
       if (mode === "forgot") {
-        const res = await fetch("https://leyar-market-api.onrender.com/api/
+        const res = await fetch("https://leyar-market-api.onrender.com
+/api/
 users/forgot-password", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -189,8 +191,10 @@ users/forgot-password", {
         return;
       }
 
-      const url = mode === "login" ? "https://leyar-market-api.onrender.com/api/
-users/login" : "https://leyar-market-api.onrender.com/api/
+      const url = mode === "login" ? "https://leyar-market-api.onrender.com
+/api/
+users/login" : "https://leyar-market-api.onrender.com
+/api/
 users/register";
       const payload =
         mode === "login"
@@ -227,8 +231,10 @@ users/register";
     setError("");
     setLoading(true);
     try {
-      const baseEndpoint = portal === "accountant" ? "https://leyar-market-api.onrender.com/api/
-accountants" : "https://leyar-market-api.onrender.com/api/
+      const baseEndpoint = portal === "accountant" ? "https://leyar-market-api.onrender.com
+/api/
+accountants" : "https://leyar-market-api.onrender.com
+/api/
 brokers";
       const url = mode === "register" ? `${baseEndpoint}/register` : `${baseEndpoint}/login`;
       const res = await fetch(url, {
@@ -271,7 +277,8 @@ brokers";
   const handleToggleMyListing = async (item: MyListing) => {
     const nextStatus = item.status === "sold" ? "active" : "sold";
     try {
-      const res = await fetch("https://leyar-market-api.onrender.com/api/
+      const res = await fetch("https://leyar-market-api.onrender.com
+/api/
 listings/status", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

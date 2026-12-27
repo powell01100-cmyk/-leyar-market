@@ -53,7 +53,8 @@ export function ProductCard({ p }: { p: Product }) {
       if (imageFile) {
         const fd = new FormData();
         fd.append("image", imageFile);
-        const upRes = await fetch("https://leyar-market-api.onrender.com/api/
+        const upRes = await fetch("https://leyar-market-api.onrender.com
+/api/
 upload", { method: "POST", body: fd });
         const upData = await upRes.json();
         if (upRes.ok && upData.success) {
@@ -61,7 +62,8 @@ upload", { method: "POST", body: fd });
         }
       }
 
-      const res = await fetch("https://leyar-market-api.onrender.com/api/
+      const res = await fetch("https://leyar-market-api.onrender.com
+/api/
 products/edit-full", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -95,7 +97,8 @@ products/edit-full", {
   const handleQuickStockToggle = async () => {
     setMenuOpen(false);
     try {
-      const res = await fetch("https://leyar-market-api.onrender.com/api/
+      const res = await fetch("https://leyar-market-api.onrender.com
+/api/
 products/edit-full", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -122,7 +125,8 @@ products/edit-full", {
   const confirmDelete = async () => {
     setSaving(true);
     try {
-      const res = await fetch("https://leyar-market-api.onrender.com/api/
+      const res = await fetch("https://leyar-market-api.onrender.com
+/api/
 products/delete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

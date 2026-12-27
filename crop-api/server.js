@@ -31,7 +31,8 @@ function hashPassword(password) {
 }
 
 // ၀။ Admin Login စစ်ဆေးရန် API
-app.post("https://leyar-market-api.onrender.com/api/
+app.post("https://leyar-market-api.onrender.com
+/api/
 admin/login", (req, res) => {
   const { password } = req.body;
   if (password === ADMIN_PASSWORD) {
@@ -43,7 +44,8 @@ admin/login", (req, res) => {
 });
 
 // ၁။ ဈေးနှုန်း Ticker များ လှမ်းယူရန် API
-app.get("https://leyar-market-api.onrender.com/api/
+app.get("https://leyar-market-api.onrender.com
+/api/
 ticker", async (req, res) => {
   try {
     let pool = await sql.connect(dbConfig);
@@ -69,7 +71,8 @@ ticker", async (req, res) => {
 });
 
 // ၂။ ဈေးနှုန်း Ticker ပြင်ဆင်ရန် API (Admin)
-app.post("https://leyar-market-api.onrender.com/api/
+app.post("https://leyar-market-api.onrender.com
+/api/
 ticker/update", async (req, res) => {
   const { id, newBuyPrice, newSellPrice, password } = req.body;
 
@@ -96,7 +99,8 @@ ticker/update", async (req, res) => {
 });
 
 // ၄။ သီးနှံရောင်းချမှုစာရင်း (Listings) လှမ်းယူရန် API
-app.get("https://leyar-market-api.onrender.com/api/
+app.get("https://leyar-market-api.onrender.com
+/api/
 listings", async (req, res) => {
   const showAll = req.query.all === "1";
   try {
@@ -141,7 +145,8 @@ listings", async (req, res) => {
 
 // ၅။ တောင်သူများ သီးနှံအသစ် ရောင်းရန်တင်ခြင်း API
 // Listing အသစ် တင်ရန် (ပုံလမ်းကြောင်း ImageUrl ပါ တစ်ခါတည်း သိမ်းပေးသည်)
-app.post("https://leyar-market-api.onrender.com/api/
+app.post("https://leyar-market-api.onrender.com
+/api/
 listings", async (req, res) => {
   const { crop, title, price, qty, unit, location, seller, phone, image } = req.body;
   try {
@@ -179,7 +184,8 @@ listings", async (req, res) => {
 
 // ၆။ Listing အခြေအနေ (active <-> sold) ပြောင်းရန် API (Admin)
 // ၆။ Listing အခြေအနေ (active <-> sold) ပြောင်းရန် API (Admin နှင့် ပိုင်ရှင်တောင်သူ)
-app.post("https://leyar-market-api.onrender.com/api/
+app.post("https://leyar-market-api.onrender.com
+/api/
 listings/status", async (req, res) => {
   const { id, status, password, phone } = req.body;
   const nextStatus = status === "sold" ? "sold" : "active";
@@ -225,7 +231,8 @@ listings/status", async (req, res) => {
 });
 
 // ၇။ Listing ဖျက်ရန် API (Admin)
-app.post("https://leyar-market-api.onrender.com/api/
+app.post("https://leyar-market-api.onrender.com
+/api/
 listings/delete", async (req, res) => {
   const { id, password } = req.body;
   if (password !== ADMIN_PASSWORD) {
@@ -248,7 +255,8 @@ listings/delete", async (req, res) => {
 });
 
 // ၈။ ဆေးနှင့် ကိရိယာ (Products) စာရင်း လှမ်းယူရန် API
-app.get("https://leyar-market-api.onrender.com/api/
+app.get("https://leyar-market-api.onrender.com
+/api/
 products", async (req, res) => {
   try {
     let pool = await sql.connect(dbConfig);
@@ -283,7 +291,8 @@ products", async (req, res) => {
 });
 
 // ၉။ ဆေးနှင့် ကိရိယာ (Products) ဈေးနှုန်းနှင့် InStock ပြင်ဆင်ရန် API (Admin)
-app.post("https://leyar-market-api.onrender.com/api/
+app.post("https://leyar-market-api.onrender.com
+/api/
 products/update", async (req, res) => {
   const { dbId, newPrice, inStock, password } = req.body;
   if (password !== ADMIN_PASSWORD) {
@@ -314,7 +323,8 @@ products/update", async (req, res) => {
   }
 });
 // ၁၀။ တောင်သူများ Online မှ အော်ဒါမှာယူခြင်း (KPay/WavePay/COD) & ဆိုင်တွင်း POS အရောင်း သိမ်းဆည်းခြင်း API
-app.post("https://leyar-market-api.onrender.com/api/
+app.post("https://leyar-market-api.onrender.com
+/api/
 orders", async (req, res) => {
   const {
     customerName,
@@ -428,7 +438,8 @@ orders", async (req, res) => {
 });
 
 // ၁၁။ အော်ဒါစာရင်း အားလုံး ကြည့်ရှုရန် API (Admin)
-app.post("https://leyar-market-api.onrender.com/api/
+app.post("https://leyar-market-api.onrender.com
+/api/
 orders/list", async (req, res) => {
   const { password } = req.body;
   if (password !== ADMIN_PASSWORD) {
@@ -463,7 +474,8 @@ orders/list", async (req, res) => {
 });
 
 // ၁၁ (ခ)။ Admin မှ ငွေပေးချေမှု ပြေစာ (KPay/WavePay) ကို စစ်ဆေးပြီး အတည်ပြုရန် API
-app.post("https://leyar-market-api.onrender.com/api/
+app.post("https://leyar-market-api.onrender.com
+/api/
 orders/verify-payment", async (req, res) => {
   const { id, paymentStatus, password } = req.body;
   if (password !== ADMIN_PASSWORD) {
@@ -487,7 +499,8 @@ orders/verify-payment", async (req, res) => {
 
 
 // ၁၁။ အော်ဒါစာရင်း အားလုံး ကြည့်ရှုရန် API (Admin)
-app.post("https://leyar-market-api.onrender.com/api/
+app.post("https://leyar-market-api.onrender.com
+/api/
 orders/list", async (req, res) => {
   const { password } = req.body;
   if (password !== ADMIN_PASSWORD) {
@@ -520,7 +533,8 @@ orders/list", async (req, res) => {
 });
 
 // ၁၂။ အော်ဒါ အခြေအနေ (pending <-> completed) ပြောင်းရန် API (Admin)
-app.post("https://leyar-market-api.onrender.com/api/
+app.post("https://leyar-market-api.onrender.com
+/api/
 orders/status", async (req, res) => {
   const { id, status, password } = req.body;
   if (password !== ADMIN_PASSWORD) {
@@ -547,7 +561,8 @@ orders/status", async (req, res) => {
 
 
 // ၁၅။ အသုံးပြုသူ၏ ကိုယ်ပိုင် အော်ဒါမှတ်တမ်း ကြည့်ရှုရန် API
-app.get("https://leyar-market-api.onrender.com/api/
+app.get("https://leyar-market-api.onrender.com
+/api/
 orders/my", async (req, res) => {
   const phone = String(req.query.phone || "").trim();
   if (!phone) return res.json([]);
@@ -575,7 +590,8 @@ orders/my", async (req, res) => {
 });
 
 // ၁၆။ ဆေးနှင့် ကိရိယာ Product အသစ် ထည့်သွင်းရန် API (Admin)
-app.post("https://leyar-market-api.onrender.com/api/
+app.post("https://leyar-market-api.onrender.com
+/api/
 products/add", async (req, res) => {
   const {
     nameMy,
@@ -633,7 +649,8 @@ const storage = multer.diskStorage({
 const upload = multer({ storage });
 
 // ၁၇။ Admin ပစ္စည်းပုံ တိုက်ရိုက် Upload တင်ရန် API
-app.post("https://leyar-market-api.onrender.com/api/
+app.post("https://leyar-market-api.onrender.com
+/api/
 upload", upload.single("image"), (req, res) => {
   if (!req.file) return res.status(400).json({ success: false, message: "ပုံဖိုင် မတွေ့ပါ" });
   res.json({ success: true, imagePath: `/uploads/${req.file.filename}` });
@@ -641,7 +658,8 @@ upload", upload.single("image"), (req, res) => {
 
 
 // ၁၈။ Product အပြည့်အစုံ ပြင်ဆင်ရန် API (နာမည်၊ ဈေးနှုန်း၊ ယူနစ်၊ ပုံ၊ လက်ကျန်)
-app.post("https://leyar-market-api.onrender.com/api/
+app.post("https://leyar-market-api.onrender.com
+/api/
 products/edit-full", async (req, res) => {
   const { dbId, id, nameMy, nameEn, price, unitMy, unitEn, imagePath, inStock, password } = req.body;
   if (password !== ADMIN_PASSWORD) {
@@ -682,7 +700,8 @@ products/edit-full", async (req, res) => {
 });
 
 // ၁၉။ Product အပြီးတိုင် ဖျက်ရန် API
-app.post("https://leyar-market-api.onrender.com/api/
+app.post("https://leyar-market-api.onrender.com
+/api/
 products/delete", async (req, res) => {
   const { dbId, id, password } = req.body;
   if (password !== ADMIN_PASSWORD) {
@@ -705,7 +724,8 @@ products/delete", async (req, res) => {
 
 // ၂၀။ Market Listing အပြည့်အစုံ ပြင်ဆင်ရန် API (ခေါင်းစဉ်၊ ဈေးနှုန်း၊ ပမာဏ၊ တည်နေရာ၊ ပွဲရုံ၊ ဖုန်း)
 // ၂၀။ Market Listing အပြည့်အစုံ ပြင်ဆင်ရန် API (ပုံအပါအဝင်)
-app.post("https://leyar-market-api.onrender.com/api/
+app.post("https://leyar-market-api.onrender.com
+/api/
 listings/edit", async (req, res) => {
   const { id, titleMy, titleEn, price, qty, unit, locationMy, sellerMy, phone, imagePath, password } = req.body;
   if (password !== ADMIN_PASSWORD) {
@@ -788,11 +808,13 @@ function writeShopInfo(data) {
   fs.writeFileSync(shopInfoFile, JSON.stringify(data, null, 2), "utf8");
 }
 
-app.get("https://leyar-market-api.onrender.com/api/
+app.get("https://leyar-market-api.onrender.com
+/api/
 shop-info", (req, res) => {
   res.json(readShopInfo());
 });
-app.post("https://leyar-market-api.onrender.com/api/
+app.post("https://leyar-market-api.onrender.com
+/api/
 shop-info/update", (req, res) => {
   const {
     branches,
@@ -823,7 +845,8 @@ shop-info/update", (req, res) => {
 
 
 // ၂၂။ User Account (Username + Password) Register, Login & Forgot Password
-app.post("https://leyar-market-api.onrender.com/api/
+app.post("https://leyar-market-api.onrender.com
+/api/
 users/register", async (req, res) => {
   const { fullName, username, password, address } = req.body;
   const cleanUser = String(username || "").trim();
@@ -863,7 +886,8 @@ users/register", async (req, res) => {
   }
 });
 
-app.post("https://leyar-market-api.onrender.com/api/
+app.post("https://leyar-market-api.onrender.com
+/api/
 users/login", async (req, res) => {
   const { username, password } = req.body;
   const cleanUser = String(username || "").trim();
@@ -888,7 +912,8 @@ users/login", async (req, res) => {
   }
 });
 
-app.post("https://leyar-market-api.onrender.com/api/
+app.post("https://leyar-market-api.onrender.com
+/api/
 users/forgot-password", async (req, res) => {
   const cleanUser = String(req.body.username || "").trim();
   if (!cleanUser) return res.status(400).json({ success: false, message: "Username ထည့်သွင်းပါ" });
@@ -913,7 +938,8 @@ function isAuthorizedBrokerGmail(email) {
   return list.map((e) => String(e).trim().toLowerCase()).includes(cleanEmail);
 }
 
-app.post("https://leyar-market-api.onrender.com/api/
+app.post("https://leyar-market-api.onrender.com
+/api/
 brokers/register", async (req, res) => {
   const { email, password, fullName, address } = req.body;
   const cleanEmail = String(email || "").trim().toLowerCase();
@@ -951,7 +977,8 @@ brokers/register", async (req, res) => {
   }
 });
 
-app.post("https://leyar-market-api.onrender.com/api/
+app.post("https://leyar-market-api.onrender.com
+/api/
 brokers/login", async (req, res) => {
   const { email, password } = req.body;
   const cleanEmail = String(email || "").trim().toLowerCase();
@@ -989,7 +1016,8 @@ function isAuthorizedAccountantGmail(email) {
   return list.map((e) => String(e).trim().toLowerCase()).includes(cleanEmail);
 }
 
-app.post("https://leyar-market-api.onrender.com/api/
+app.post("https://leyar-market-api.onrender.com
+/api/
 accountants/register", async (req, res) => {
   const { email, password, fullName, address } = req.body;
   const cleanEmail = String(email || "").trim().toLowerCase();
@@ -1042,7 +1070,8 @@ accountants/register", async (req, res) => {
   }
 });
 
-app.post("https://leyar-market-api.onrender.com/api/
+app.post("https://leyar-market-api.onrender.com
+/api/
 accountants/login", async (req, res) => {
   const { email, password } = req.body;
   const cleanEmail = String(email || "").trim().toLowerCase();
@@ -1090,7 +1119,8 @@ accountants/login", async (req, res) => {
 });
 
 // Broker မှ နေ့စဉ်ပေါက်ဈေး ပြင်ဆင်ရန် API
-app.post("https://leyar-market-api.onrender.com/api/
+app.post("https://leyar-market-api.onrender.com
+/api/
 ticker/broker-update", async (req, res) => {
   const { id, newBuyPrice, newSellPrice, brokerEmail } = req.body;
   if (!isAuthorizedBrokerGmail(brokerEmail)) {
@@ -1111,7 +1141,8 @@ ticker/broker-update", async (req, res) => {
 });
 
 // ၂၄။ Social OAuth Login (Google / Facebook / TikTok)
-app.get("https://leyar-market-api.onrender.com/api/
+app.get("https://leyar-market-api.onrender.com
+/api/
 auth/:provider", (req, res) => {
   const { provider } = req.params;
   const role = req.query.role === "broker" ? "broker" : "user";
@@ -1136,7 +1167,8 @@ auth/:provider", (req, res) => {
 
 
 // ၂၆။ Admin မှ တောင်သူ၊ ကိုယ်စားလှယ်နှင့် စာရင်းကိုင် Register စာရင်းအားလုံး ကြည့်ရှုရန် API
-app.post("https://leyar-market-api.onrender.com/api/
+app.post("https://leyar-market-api.onrender.com
+/api/
 admin/users/list", async (req, res) => {
   const { password } = req.body;
   if (password !== ADMIN_PASSWORD) {
@@ -1173,7 +1205,8 @@ admin/users/list", async (req, res) => {
 });
 
 // ၂၇။ Admin မှ Register စာရင်းထဲမှ အကောင့်တစ်ခုကို ဖျက်ရန် API
-app.post("https://leyar-market-api.onrender.com/api/
+app.post("https://leyar-market-api.onrender.com
+/api/
 admin/users/delete", async (req, res) => {
   const { id, password } = req.body;
   if (password !== ADMIN_PASSWORD) {
