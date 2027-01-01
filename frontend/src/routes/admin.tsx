@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState, useEffect, useRef } from "react";
 import { useLang } from "@/lib/i18n";
 import { API_BASE } from "../lib/api";
+import { BrandLogo } from "@/components/BrandLogo";
 
 import { useAuth } from "@/lib/auth";
 import {
@@ -38,6 +39,7 @@ import {
   Hash,
   User,
   Star,
+  Package,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -1387,45 +1389,32 @@ function AdminDashboard() {
                 <img
                   src={loginLogo}
                   alt="Lèyar Market"
-                  className="h-16 w-16 rounded-2xl border-2 border-emerald-400/50 bg-white object-cover shadow-xl sm:h-20 sm:w-20"
+                  className="h-16 w-16 rounded-2xl border-2 border-amber-400/50 bg-white object-cover shadow-xl sm:h-20 sm:w-20"
                 />
               ) : (
-                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-400 text-zinc-950 shadow-xl shadow-emerald-500/25 sm:h-20 sm:w-20">
-                  <Sprout className="h-9 w-9 stroke-[2.4]" />
+                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-teal-400 text-zinc-950 shadow-xl shadow-amber-500/25 sm:h-20 sm:w-20">
+                  <BrandLogo className="size-12" />
                 </div>
               )}
               <div>
                 <p className="font-display text-2xl leading-none font-extrabold tracking-tight text-white sm:text-3xl">
-                  Lèyar <span className="text-emerald-400">Market</span>
+                  Lèyar <span className="text-amber-400">Market</span>
                 </p>
-                <p className="mt-1.5 text-xs font-semibold text-emerald-300 sm:text-sm">
-                  လယ်ယာ ဈေး · ဗဟိုစီမံခန့်ခွဲမှု စနစ်
-                </p>
+               
               </div>
             </div>
-
-            <a
-              href="/"
-              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-4 py-2 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25 hover:text-white"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              ပင်မစာမျက်နှာသို့
-            </a>
           </div>
 
           {/* Center Form */}
           <div className="mx-auto my-auto w-full max-w-md py-8">
-            <h1 className="font-display bg-gradient-to-r from-white via-emerald-200 to-teal-300 bg-clip-text text-3xl font-extrabold tracking-tight text-transparent sm:text-4xl">
-              Admin ဝင်ရောက်ရန်
+            <h1 className="font-display bg-gradient-to-r from-white via-amber-200 to-teal-300 bg-clip-text text-3xl font-extrabold tracking-tight text-transparent sm:text-4xl">
+              Admin
             </h1>
-            <p className="mt-2.5 text-xs font-medium text-emerald-100/85 sm:text-sm">
-              စီမံခန့်ခွဲမှု စနစ်အတွင်း ဝင်ရောက်ရန် အချက်အလက်များ ဖြည့်သွင်းပါ
-            </p>
 
             <form onSubmit={handleLogin} className="mt-7 space-y-5">
               {/* Username Box */}
               <div>
-                <label className="mb-2 block pl-4 text-xs font-bold tracking-wide text-emerald-300">
+                <label className="mb-2 block pl-4 text-xs font-bold tracking-wide text-amber-300">
                   Username
                 </label>
                 <input
@@ -1434,13 +1423,13 @@ function AdminDashboard() {
                   onChange={(e) => setUsernameInput(e.target.value)}
                   placeholder="Username"
                   required
-                  className="h-12 w-full rounded-full border border-emerald-400/35 bg-[#030b08] px-5 text-sm font-medium text-white placeholder:text-emerald-200/40 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/25 focus:outline-none"
+                  className="h-12 w-full rounded-full border border-amber-400/35 bg-[#030b08] px-5 text-sm font-medium text-white placeholder:text-amber-200/40 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/25 focus:outline-none"
                 />
               </div>
 
               {/* Password Box */}
               <div>
-                <label className="mb-2 block pl-4 text-xs font-bold tracking-wide text-emerald-300">
+                <label className="mb-2 block pl-4 text-xs font-bold tracking-wide text-amber-300">
                   Password
                 </label>
                 <div className="relative flex items-center">
@@ -1450,12 +1439,12 @@ function AdminDashboard() {
                     onChange={(e) => setPasswordInput(e.target.value)}
                     placeholder="Password"
                     required
-                    className="h-12 w-full rounded-full border border-emerald-400/35 bg-[#030b08] py-2.5 pr-12 pl-5 text-sm font-medium text-white placeholder:text-emerald-200/40 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/25 focus:outline-none"
+                    className="h-12 w-full rounded-full border border-amber-400/35 bg-[#030b08] py-2.5 pr-12 pl-5 text-sm font-medium text-white placeholder:text-amber-200/40 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/25 focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-4 text-emerald-300/75 transition hover:text-emerald-300"
+                    className="absolute right-4 text-amber-300/75 transition hover:text-amber-300"
                     aria-label="Toggle password visibility"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -1475,31 +1464,30 @@ function AdminDashboard() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-300 px-6 text-sm font-extrabold text-zinc-950 shadow-lg shadow-emerald-500/25 transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-r from-amber-400 via-teal-300 to-amber-300 px-6 text-sm font-extrabold text-zinc-950 shadow-lg shadow-amber-500/25 transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  <span>{loading ? "စစ်ဆေးနေပါသည်..." : "စနစ်သို့ ဝင်မည်"}</span>
-                  <ArrowRight className="h-4 w-4 stroke-[2.5]" />
+                  <span>{loading ? "Check..." : "Login"}</span>
                 </button>
               </div>
             </form>
           </div>
 
           {/* Bottom Footer */}
-          <div className="flex items-center justify-between text-xs font-medium text-emerald-200/65">
-            <span>© 2026 Lèyar Market · Meiktila</span>
-            <span className="flex items-center gap-2 font-semibold text-emerald-400">
-              <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-400" />
+          <div className="flex items-center justify-between text-xs font-medium text-amber-200/65">
+         
+            <span className="flex items-center gap-2 font-semibold text-amber-400">
+              <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-amber-400" />
               System Online
             </span>
           </div>
         </div>
 
         {/* ================= ညာဘက်အခြမ်း: Full-Screen Visual Showcase ================= */}
-        <div className="relative hidden h-full overflow-hidden border-l border-emerald-400/20 bg-gradient-to-br from-[#0e3223] via-[#082016] to-[#05140e] lg:col-span-6 lg:flex lg:flex-col lg:justify-between lg:p-12">
+        <div className="relative hidden h-full overflow-hidden border-l border-amber-400/20 bg-gradient-to-br from-[#0e3223] via-[#082016] to-[#05140e] lg:col-span-6 lg:flex lg:flex-col lg:justify-between lg:p-12">
           {/* Top-Right Badge */}
           <div className="relative z-20 flex justify-end">
-            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/45 bg-zinc-950/70 px-4 py-1.5 text-xs font-extrabold tracking-wider text-emerald-300 shadow-lg backdrop-blur-md">
-              <ShieldCheck className="h-4 w-4 text-emerald-400" />
+            <span className="inline-flex items-center gap-2 rounded-full border border-amber-400/45 bg-zinc-950/70 px-4 py-1.5 text-xs font-extrabold tracking-wider text-amber-300 shadow-lg backdrop-blur-md">
+              <ShieldCheck className="h-4 w-4 text-amber-400" />
               ADMIN PORTAL
             </span>
           </div>
@@ -1519,43 +1507,42 @@ function AdminDashboard() {
           <div className="relative z-10 my-auto space-y-4">
             <h2 className="font-display text-3xl leading-[1.4] font-extrabold text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)] xl:text-4xl">
               တောင်သူနှင့် ဈေးကွက်ကို ချိတ်ဆက်ပေးသော{" "}
-              <span className="bg-gradient-to-r from-amber-200 via-emerald-300 to-teal-200 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-amber-200 via-amber-300 to-teal-200 bg-clip-text text-transparent">
                 ဗဟိုထိန်းချုပ်ခန်း
               </span>
             </h2>
-
-            <p className="max-w-lg text-sm leading-relaxed font-semibold text-emerald-50 drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] xl:text-base">
-              သီးနှံပေါက်ဈေး၊ စိုက်ပျိုးရေးပစ္စည်းနှင့် အော်ဒါစာရင်းများကို တစ်နေရာတည်းမှ တိကျစွာ စီမံခန့်ခွဲပါ။
-            </p>
           </div>
 
           {/* Bottom 3 Mini Cards */}
-          <div className="relative z-10 grid grid-cols-3 gap-4 border-t border-white/20 pt-6">
-            <div className="flex flex-col justify-between rounded-2xl border border-emerald-400/35 bg-zinc-950/75 p-4 backdrop-blur-md">
-              <div className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-400">
-                <TrendingUp className="h-4 w-4" />
-                <span>Live Prices</span>
+          <div className="grid grid-cols-3 gap-3 pt-2">
+            {/* 1. နေ့စဉ်ပေါက်ဈေး (Emerald) */}
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-emerald-400/35 bg-emerald-950/60 px-3 py-4 text-center shadow-lg backdrop-blur-md transition hover:border-emerald-400/70">
+              <div className="mb-2 flex size-9 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/30">
+                <TrendingUp className="size-4" />
               </div>
-              <p className="mt-2.5 text-sm font-extrabold text-white">နေ့စဉ်ပေါက်ဈေး</p>
-              <p className="mt-0.5 text-xs font-medium text-emerald-200/80">တိုက်ရိုက်ပြင်ဆင်</p>
+              <p className="text-xs font-extrabold tracking-wide text-emerald-300 sm:text-sm">
+                နေ့စဉ်ပေါက်ဈေး
+              </p>
             </div>
 
-            <div className="flex flex-col justify-between rounded-2xl border border-amber-400/35 bg-zinc-950/75 p-4 backdrop-blur-md">
-              <div className="flex items-center gap-1.5 text-xs font-extrabold text-amber-400">
-                <ShoppingBag className="h-4 w-4" />
-                <span>Agri-Store</span>
+            {/* 2. ဆေးနှင့် ကိရိယာ (Bright Gold / Amber) */}
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-amber-400/35 bg-amber-950/50 px-3 py-4 text-center shadow-lg backdrop-blur-md transition hover:border-amber-400/70">
+              <div className="mb-2 flex size-9 items-center justify-center rounded-xl bg-amber-400/20 text-amber-300 ring-1 ring-amber-400/30">
+                <Package className="size-4" />
               </div>
-              <p className="mt-2.5 text-sm font-extrabold text-white">ဆေးနှင့် ကိရိယာ</p>
-              <p className="mt-0.5 text-xs font-medium text-amber-200/80">ပစ္စည်းစာရင်းထိန်း</p>
+              <p className="text-xs font-extrabold tracking-wide text-amber-300 sm:text-sm">
+                ဆေးနှင့် ကိရိယာ
+              </p>
             </div>
 
-            <div className="flex flex-col justify-between rounded-2xl border border-sky-400/35 bg-zinc-950/75 p-4 backdrop-blur-md">
-              <div className="flex items-center gap-1.5 text-xs font-extrabold text-sky-400">
-                <MapPinned className="h-4 w-4" />
-                <span>Branches</span>
+            {/* 3. မြို့နယ်ဆိုင်ခွဲများ (Sky Blue) */}
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-sky-400/35 bg-sky-950/50 px-3 py-4 text-center shadow-lg backdrop-blur-md transition hover:border-sky-400/70">
+              <div className="mb-2 flex size-9 items-center justify-center rounded-xl bg-sky-400/20 text-sky-300 ring-1 ring-sky-400/30">
+                <MapPin className="size-4" />
               </div>
-              <p className="mt-2.5 text-sm font-extrabold text-white">မြို့နယ်ဆိုင်ခွဲများ</p>
-              <p className="mt-0.5 text-xs font-medium text-sky-200/80">တည်နေရာစီမံရန်</p>
+              <p className="text-xs font-extrabold tracking-wide text-sky-300 sm:text-sm">
+                မြို့နယ်ဆိုင်ခွဲများ
+              </p>
             </div>
           </div>
         </div>
@@ -1602,8 +1589,8 @@ function AdminDashboard() {
               setMsg("");
             }}
           >
-            <Sprout className="mr-1.5 size-4" />
-            Listings ({listings.length})
+            <Sprout className="size-4" />
+            <span>Listings ({listings.length})</span>
           </Button>
           <Button
             variant={tab === "add-listing" ? "default" : "outline"}
@@ -1729,7 +1716,7 @@ function AdminDashboard() {
               ? "border-rose-500/35 bg-rose-950/60 text-rose-200 shadow-rose-950/30"
               : msg.includes("⚠️") || msg.includes("⚡")
                 ? "border-amber-500/35 bg-amber-950/60 text-amber-200 shadow-amber-950/30"
-                : "border-emerald-500/35 bg-emerald-950/60 text-emerald-200 shadow-emerald-950/30"
+                : "border-amber-500/35 bg-amber-950/60 text-amber-200 shadow-amber-950/30"
           }`}
         >
           <span
@@ -1738,7 +1725,7 @@ function AdminDashboard() {
                 ? "bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.8)]"
                 : msg.includes("⚠️") || msg.includes("⚡")
                   ? "bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.8)]"
-                  : "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]"
+                  : "bg-amber-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]"
             }`}
           />
           <span>
@@ -1996,7 +1983,7 @@ function AdminDashboard() {
                         className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase ${
                           item.status === "sold"
                             ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
-                            : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                            : "bg-amber-500/15 text-amber-600 dark:text-amber-400"
                         }`}
                       >
                         {item.status === "sold"
@@ -2058,12 +2045,12 @@ function AdminDashboard() {
         <section className="mx-auto max-w-3xl">
           <form
             onSubmit={handleAddListing}
-            className="space-y-6 rounded-3xl border border-emerald-500/25 bg-card p-6 shadow-xl shadow-emerald-950/10 sm:p-8"
+            className="space-y-6 rounded-3xl border border-amber-500/25 bg-card p-6 shadow-xl shadow-amber-950/10 sm:p-8"
           >
             {/* Header */}
             <div className="flex items-start justify-between gap-4 border-b border-border/70 pb-5">
               <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-bold tracking-wider text-emerald-600 uppercase dark:text-emerald-400">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-[11px] font-bold tracking-wider text-amber-600 uppercase dark:text-amber-400">
                   <svg className="size-3.5" viewBox="0 0 24 24" fill="none">
                     <path
                       d="M12 21V11M12 11C12 7.5 9.2 5 5.5 5C5.5 8.5 8.2 11 12 11ZM12 13C12 9.5 14.8 7 18.5 7C18.5 10.5 15.8 13 12 13Z"
@@ -2086,11 +2073,11 @@ function AdminDashboard() {
               </div>
             </div>
 
-            {/* အပိုင်း (၁) - သီးနှံအမည် ၂ ဘာသာ (Placeholder မပါ၊ Emerald Border နှင့် Duotone Icons) */}
+            {/* အပိုင်း (၁) - သီးနှံအမည် ၂ ဘာသာ (Placeholder မပါ၊ amber Border နှင့် Duotone Icons) */}
             <div className="grid gap-5 sm:grid-cols-2">
               <div>
                 <label className="mb-2.5 flex items-center gap-2 text-xs font-bold text-foreground">
-                  <svg className="size-4 text-emerald-500" viewBox="0 0 24 24" fill="none">
+                  <svg className="size-4 text-amber-500" viewBox="0 0 24 24" fill="none">
                     <path
                       d="M12 21V11M12 11C12 7.5 9.2 5 5.5 5C5.5 8.5 8.2 11 12 11ZM12 13C12 9.5 14.8 7 18.5 7C18.5 10.5 15.8 13 12 13Z"
                       stroke="currentColor"
@@ -2103,7 +2090,7 @@ function AdminDashboard() {
                 </label>
                 <div className="relative">
                   <svg
-                    className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-emerald-500/80"
+                    className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-amber-500/80"
                     viewBox="0 0 24 24"
                     fill="none"
                   >
@@ -2119,7 +2106,7 @@ function AdminDashboard() {
                     type="text"
                     value={newListing.titleMy}
                     onChange={(e) => setNewListing({ ...newListing, titleMy: e.target.value })}
-                    className="h-11 w-full rounded-xl border border-emerald-500/35 bg-background pr-3.5 pl-10 text-sm font-medium outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border border-amber-500/35 bg-background pr-3.5 pl-10 text-sm font-medium outline-none transition-all focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
                   />
                 </div>
               </div>
@@ -2163,14 +2150,14 @@ function AdminDashboard() {
                     type="text"
                     value={newListing.titleEn}
                     onChange={(e) => setNewListing({ ...newListing, titleEn: e.target.value })}
-                    className="h-11 w-full rounded-xl border border-emerald-500/35 bg-background pr-3.5 pl-10 text-sm font-medium outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border border-amber-500/35 bg-background pr-3.5 pl-10 text-sm font-medium outline-none transition-all focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
                   />
                 </div>
               </div>
             </div>
 
             {/* အပိုင်း (၂) - ဈေးနှုန်း၊ ယူနစ် နှင့် ကုန်ချိန်ပမာဏ */}
-            <div className="space-y-5 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.03] p-4 sm:p-5">
+            <div className="space-y-5 rounded-2xl border border-amber-500/25 bg-amber-500/[0.03] p-4 sm:p-5">
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
                   <label className="mb-2.5 flex items-center gap-2 text-xs font-bold text-foreground">
@@ -2200,7 +2187,7 @@ function AdminDashboard() {
                       min="1"
                       value={newListing.price}
                       onChange={(e) => setNewListing({ ...newListing, price: e.target.value })}
-                      className="h-11 w-full rounded-xl border border-emerald-500/35 bg-background pr-3.5 pl-10 text-sm font-bold text-emerald-600 outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:text-emerald-400"
+                      className="h-11 w-full rounded-xl border border-amber-500/35 bg-background pr-3.5 pl-10 text-sm font-bold text-amber-600 outline-none transition-all focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 dark:text-amber-400"
                     />
                   </div>
                 </div>
@@ -2221,7 +2208,7 @@ function AdminDashboard() {
                   <select
                     value={newListing.unit}
                     onChange={(e) => setNewListing({ ...newListing, unit: e.target.value })}
-                    className="h-11 w-full rounded-xl border border-emerald-500/35 bg-background px-3.5 text-sm font-medium outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border border-amber-500/35 bg-background px-3.5 text-sm font-medium outline-none transition-all focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
                   >
                     <option value="viss">{lang === "my" ? "တစ်ပိဿာ (ကုန်ချိန်)" : "Per Viss"}</option>
                     <option value="basket">
@@ -2240,7 +2227,7 @@ function AdminDashboard() {
               {/* ကုန်ချိန် / အရေအတွက် ပမာဏ */}
               <div>
                 <label className="mb-2.5 flex items-center gap-2 text-xs font-bold text-foreground">
-                  <svg className="size-4 text-emerald-500" viewBox="0 0 24 24" fill="none">
+                  <svg className="size-4 text-amber-500" viewBox="0 0 24 24" fill="none">
                     <path
                       d="M12 3L20 7.5L12 12L4 7.5L12 3Z"
                       fill="currentColor"
@@ -2267,7 +2254,7 @@ function AdminDashboard() {
                     min="1"
                     value={newListing.qty}
                     onChange={(e) => setNewListing({ ...newListing, qty: e.target.value })}
-                    className="h-11 w-40 rounded-xl border border-emerald-500/35 bg-background px-3.5 text-sm font-bold outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-40 rounded-xl border border-amber-500/35 bg-background px-3.5 text-sm font-bold outline-none transition-all focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
                   />
 
                   {[50, 100, 500, 1000, 5000].map((preset) => (
@@ -2277,8 +2264,8 @@ function AdminDashboard() {
                       onClick={() => setNewListing({ ...newListing, qty: String(preset) })}
                       className={`h-9 cursor-pointer rounded-xl border px-3 text-xs font-bold transition-all ${
                         newListing.qty === String(preset)
-                          ? "border-emerald-500 bg-emerald-500 text-zinc-950 shadow-sm"
-                          : "border-emerald-500/25 bg-background text-muted-foreground hover:border-emerald-500/60 hover:text-foreground"
+                          ? "border-amber-500 bg-amber-500 text-zinc-950 shadow-sm"
+                          : "border-amber-500/25 bg-background text-muted-foreground hover:border-amber-500/60 hover:text-foreground"
                       }`}
                     >
                       {preset.toLocaleString()}
@@ -2316,7 +2303,7 @@ function AdminDashboard() {
                   type="text"
                   value={newListing.seller}
                   onChange={(e) => setNewListing({ ...newListing, seller: e.target.value })}
-                  className="h-11 w-full rounded-xl border border-emerald-500/35 bg-background px-3.5 text-sm font-medium outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="h-11 w-full rounded-xl border border-amber-500/35 bg-background px-3.5 text-sm font-medium outline-none transition-all focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
                 />
               </div>
 
@@ -2339,13 +2326,13 @@ function AdminDashboard() {
                   type="text"
                   value={newListing.location}
                   onChange={(e) => setNewListing({ ...newListing, location: e.target.value })}
-                  className="h-11 w-full rounded-xl border border-emerald-500/35 bg-background px-3.5 text-sm font-medium outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="h-11 w-full rounded-xl border border-amber-500/35 bg-background px-3.5 text-sm font-medium outline-none transition-all focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
                 />
               </div>
 
               <div>
                 <label className="mb-2.5 flex items-center gap-2 text-xs font-bold text-foreground">
-                  <svg className="size-4 text-emerald-500" viewBox="0 0 24 24" fill="none">
+                  <svg className="size-4 text-amber-500" viewBox="0 0 24 24" fill="none">
                     <path
                       d="M5 4H9L11 9L8.5 10.5C9.57 12.67 11.33 14.43 13.5 15.5L15 13L20 15V19C20 20.1 19.1 21 18 21C10.27 21 4 14.73 4 7C4 5.9 4.9 5 6 5"
                       fill="currentColor"
@@ -2363,15 +2350,15 @@ function AdminDashboard() {
                   type="tel"
                   value={newListing.phone}
                   onChange={(e) => setNewListing({ ...newListing, phone: e.target.value })}
-                  className="h-11 w-full rounded-xl border border-emerald-500/35 bg-background px-3.5 text-sm font-mono font-medium outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="h-11 w-full rounded-xl border border-amber-500/35 bg-background px-3.5 text-sm font-mono font-medium outline-none transition-all focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
                 />
               </div>
             </div>
 
             {/* အပိုင်း (၄) - သီးနှံပုံ ရွေးချယ်ရန် */}
-            <div className="rounded-2xl border border-dashed border-emerald-500/40 bg-emerald-500/[0.03] p-4">
+            <div className="rounded-2xl border border-dashed border-amber-500/40 bg-amber-500/[0.03] p-4">
               <label className="mb-2.5 flex items-center gap-2 text-xs font-bold text-foreground">
-                <svg className="size-4 text-emerald-500" viewBox="0 0 24 24" fill="none">
+                <svg className="size-4 text-amber-500" viewBox="0 0 24 24" fill="none">
                   <rect
                     x="3"
                     y="4"
@@ -2399,7 +2386,7 @@ function AdminDashboard() {
                 type="file"
                 accept="image/*"
                 onChange={(e) => setListingImageFile(e.target.files?.[0] || null)}
-                className="block w-full cursor-pointer text-xs text-muted-foreground file:mr-3 file:cursor-pointer file:rounded-xl file:border-0 file:bg-emerald-500 file:px-4 file:py-2 file:text-xs file:font-bold file:text-zinc-950 file:transition hover:file:bg-emerald-400"
+                className="block w-full cursor-pointer text-xs text-muted-foreground file:mr-3 file:cursor-pointer file:rounded-xl file:border-0 file:bg-amber-500 file:px-4 file:py-2 file:text-xs file:font-bold file:text-zinc-950 file:transition hover:file:bg-amber-400"
               />
             </div>
 
@@ -2408,7 +2395,7 @@ function AdminDashboard() {
               <button
                 type="submit"
                 disabled={loading}
-                className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 px-6 text-sm font-extrabold text-zinc-950 shadow-lg shadow-emerald-500/25 transition-all hover:brightness-105 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-2xl bg-gradient-to-r from-amber-500 to-teal-400 px-6 text-sm font-extrabold text-zinc-950 shadow-lg shadow-amber-500/25 transition-all hover:brightness-105 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <svg className="size-4" viewBox="0 0 24 24" fill="none">
                   <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2.2" />
@@ -2493,12 +2480,12 @@ function AdminDashboard() {
         <section className="mx-auto max-w-3xl">
           <form
             onSubmit={handleAddProduct}
-            className="space-y-6 rounded-3xl border border-emerald-500/25 bg-card p-6 shadow-xl shadow-emerald-950/10 sm:p-8"
+            className="space-y-6 rounded-3xl border border-amber-500/25 bg-card p-6 shadow-xl shadow-amber-950/10 sm:p-8"
           >
             {/* Clean & Balanced Header */}
             <div className="flex flex-col gap-4 border-b border-border/70 pb-5 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-bold tracking-wider text-emerald-500 uppercase">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-[11px] font-bold tracking-wider text-amber-500 uppercase">
                   <svg className="size-3.5" viewBox="0 0 24 24" fill="none">
                     <path
                       d="M12 3L20 7.5V16.5L12 21L4 16.5V7.5L12 3Z"
@@ -2526,12 +2513,12 @@ function AdminDashboard() {
                 <button
                   type="button"
                   onClick={handleDownloadCSVTemplate}
-                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 text-xs font-bold text-emerald-400 transition hover:bg-emerald-500/20"
+                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 text-xs font-bold text-amber-400 transition hover:bg-amber-500/20"
                 >
                   <span>📥 {lang === "my" ? "နမူနာ CSV" : "Template"}</span>
                 </button>
 
-                <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 px-3.5 text-xs font-extrabold text-zinc-950 shadow-md shadow-emerald-500/20 transition hover:brightness-105">
+                <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-teal-400 px-3.5 text-xs font-extrabold text-zinc-950 shadow-md shadow-amber-500/20 transition hover:brightness-105">
                   <span>📊 {lang === "my" ? "Excel/CSV အစုလိုက်တင်မည်" : "Bulk CSV Upload"}</span>
                   <input
                     type="file"
@@ -2548,12 +2535,12 @@ function AdminDashboard() {
               {/* Myanmar Name */}
               <div>
                 <label className="mb-2 flex items-center gap-2 text-xs font-bold text-foreground">
-                  <span className="size-2 rounded-full bg-emerald-500" />
+                  <span className="size-2 rounded-full bg-amber-500" />
                   <span>{lang === "my" ? "ပစ္စည်းအမည် (မြန်မာ)" : "Product Name (MY)"}</span>
                 </label>
                 <div className="relative">
                   <svg
-                    className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-emerald-500/80"
+                    className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-amber-500/80"
                     viewBox="0 0 24 24"
                     fill="none"
                   >
@@ -2570,7 +2557,7 @@ function AdminDashboard() {
                     placeholder="ဥပမာ - ဆိုက်ပါမီသရင် ၁၀%"
                     value={newProd.nameMy}
                     onChange={(e) => setNewProd({ ...newProd, nameMy: e.target.value })}
-                    className="h-11 w-full rounded-xl border border-emerald-500/35 bg-background pr-3.5 pl-10 text-sm font-medium outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border border-amber-500/35 bg-background pr-3.5 pl-10 text-sm font-medium outline-none transition-all focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
                   />
                 </div>
               </div>
@@ -2601,7 +2588,7 @@ function AdminDashboard() {
                     placeholder="e.g. Cypermethrin 10%"
                     value={newProd.nameEn}
                     onChange={(e) => setNewProd({ ...newProd, nameEn: e.target.value })}
-                    className="h-11 w-full rounded-xl border border-emerald-500/35 bg-background pr-3.5 pl-10 text-sm font-medium outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border border-amber-500/35 bg-background pr-3.5 pl-10 text-sm font-medium outline-none transition-all focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
                   />
                 </div>
               </div>
@@ -2615,7 +2602,7 @@ function AdminDashboard() {
                 <select
                   value={newProd.category}
                   onChange={(e) => setNewProd({ ...newProd, category: e.target.value })}
-                  className="h-11 w-full rounded-xl border border-emerald-500/35 bg-background px-3.5 text-sm font-medium outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="h-11 w-full rounded-xl border border-amber-500/35 bg-background px-3.5 text-sm font-medium outline-none transition-all focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
                 >
                   <option value="insecticide">
                     {lang === "my" ? "ပိုးသတ်ဆေး (Insecticide)" : "Insecticide"}
@@ -2662,7 +2649,7 @@ function AdminDashboard() {
                       unitEn: found ? found.en : e.target.value,
                     });
                   }}
-                  className="h-11 w-full rounded-xl border border-emerald-500/35 bg-background px-3.5 text-sm font-medium outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="h-11 w-full rounded-xl border border-amber-500/35 bg-background px-3.5 text-sm font-medium outline-none transition-all focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
                 >
                   <option value="">{lang === "my" ? "ယူနစ် ရွေးချယ်ပါ" : "Select Unit"}</option>
                   {unitPresets.map((u) => (
@@ -2689,7 +2676,7 @@ function AdminDashboard() {
                   placeholder="Scan ဖတ်ပါ (သို့) အလွတ်ထားပါ"
                   value={newProd.barcode}
                   onChange={(e) => setNewProd({ ...newProd, barcode: e.target.value })}
-                  className="h-11 w-full rounded-xl border border-emerald-500/35 bg-background px-3.5 font-mono text-sm font-medium outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="h-11 w-full rounded-xl border border-amber-500/35 bg-background px-3.5 font-mono text-sm font-medium outline-none transition-all focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
                 />
               </div>
 
@@ -2705,13 +2692,13 @@ function AdminDashboard() {
                   min="0"
                   value={newProd.stock}
                   onChange={(e) => setNewProd({ ...newProd, stock: e.target.value })}
-                  className="h-11 w-full rounded-xl border border-emerald-500/35 bg-background px-3.5 text-sm font-bold outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="h-11 w-full rounded-xl border border-amber-500/35 bg-background px-3.5 text-sm font-bold outline-none transition-all focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
                 />
               </div>
             </div>
 
             {/* Price Card */}
-            <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.03] p-4 sm:p-5">
+            <div className="rounded-2xl border border-amber-500/25 bg-amber-500/[0.03] p-4 sm:p-5">
               <label className="mb-3 flex items-center gap-2 text-xs font-bold text-foreground">
                 <span className="size-2 rounded-full bg-amber-400" />
                 <span>
@@ -2731,7 +2718,7 @@ function AdminDashboard() {
                     type="number"
                     value={newProd.price}
                     onChange={(e) => setNewProd({ ...newProd, price: e.target.value })}
-                    className="h-11 w-44 rounded-xl border border-emerald-500/35 bg-background pr-3.5 pl-10 text-base font-bold text-emerald-400 outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-44 rounded-xl border border-amber-500/35 bg-background pr-3.5 pl-10 text-base font-bold text-amber-400 outline-none transition-all focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
                   />
                 </div>
 
@@ -2742,8 +2729,8 @@ function AdminDashboard() {
                     onClick={() => setNewProd({ ...newProd, price: String(amt) })}
                     className={`h-9 cursor-pointer rounded-xl border px-3 text-xs font-bold transition-all ${
                       newProd.price === String(amt)
-                        ? "border-emerald-500 bg-emerald-500 text-zinc-950 shadow-sm"
-                        : "border-emerald-500/25 bg-background text-muted-foreground hover:border-emerald-500/60 hover:text-foreground"
+                        ? "border-amber-500 bg-amber-500 text-zinc-950 shadow-sm"
+                        : "border-amber-500/25 bg-background text-muted-foreground hover:border-amber-500/60 hover:text-foreground"
                     }`}
                   >
                     {amt.toLocaleString()} Ks
@@ -2765,7 +2752,7 @@ function AdminDashboard() {
                   placeholder="ပါဝင်ပစ္စည်း၊ အာနိသင်နှင့် ကာကွယ်နှိမ်နင်းနိုင်သော ပိုး/ရောဂါများ..."
                   value={newProd.description}
                   onChange={(e) => setNewProd({ ...newProd, description: e.target.value })}
-                  className="w-full rounded-xl border border-emerald-500/35 bg-background p-3 text-xs leading-relaxed font-medium outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="w-full rounded-xl border border-amber-500/35 bg-background p-3 text-xs leading-relaxed font-medium outline-none transition-all focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
                 />
               </div>
 
@@ -2778,13 +2765,13 @@ function AdminDashboard() {
                   placeholder="ရေ ၂၀ လီတာပုံး တစ်ပုံးလျှင် ဆေးစီစီ/ဂရမ် မည်မျှဖျော်ဖျန်းရမည်..."
                   value={newProd.usageGuide}
                   onChange={(e) => setNewProd({ ...newProd, usageGuide: e.target.value })}
-                  className="w-full rounded-xl border border-emerald-500/35 bg-background p-3 text-xs leading-relaxed font-medium outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="w-full rounded-xl border border-amber-500/35 bg-background p-3 text-xs leading-relaxed font-medium outline-none transition-all focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
                 />
               </div>
             </div>
 
             {/* Product Image */}
-            <div className="rounded-2xl border border-dashed border-emerald-500/40 bg-emerald-500/[0.03] p-4">
+            <div className="rounded-2xl border border-dashed border-amber-500/40 bg-amber-500/[0.03] p-4">
               <label className="mb-2.5 flex items-center gap-2 text-xs font-bold text-foreground">
                 <span>🖼️ {lang === "my" ? "ပစ္စည်းပုံ ရွေးချယ်ရန်" : "Select Product Image"}</span>
               </label>
@@ -2794,14 +2781,14 @@ function AdminDashboard() {
                   <img
                     src={URL.createObjectURL(imageFile)}
                     alt="Preview"
-                    className="h-16 w-16 rounded-xl border border-emerald-500/35 bg-background object-contain p-1 shadow-sm"
+                    className="h-16 w-16 rounded-xl border border-amber-500/35 bg-background object-contain p-1 shadow-sm"
                   />
                 )}
                 <input
                   type="file"
                   accept="image/*"
                   onChange={(e) => setImageFile(e.target.files?.[0] || null)}
-                  className="block w-full cursor-pointer text-xs text-muted-foreground file:mr-3 file:cursor-pointer file:rounded-xl file:border-0 file:bg-emerald-500 file:px-4 file:py-2 file:text-xs file:font-bold file:text-zinc-950 file:transition hover:file:bg-emerald-400"
+                  className="block w-full cursor-pointer text-xs text-muted-foreground file:mr-3 file:cursor-pointer file:rounded-xl file:border-0 file:bg-amber-500 file:px-4 file:py-2 file:text-xs file:font-bold file:text-zinc-950 file:transition hover:file:bg-amber-400"
                 />
               </div>
             </div>
@@ -2811,7 +2798,7 @@ function AdminDashboard() {
               <button
                 type="submit"
                 disabled={loading}
-                className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 px-8 text-sm font-extrabold text-zinc-950 shadow-lg shadow-emerald-500/25 transition-all hover:brightness-105 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+                className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-500 to-teal-400 px-8 text-sm font-extrabold text-zinc-950 shadow-lg shadow-amber-500/25 transition-all hover:brightness-105 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
               >
                 <span>
                   {loading
@@ -2853,7 +2840,7 @@ function AdminDashboard() {
                       <span
                         className={
                           order.orderChannel === "POS"
-                            ? "rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-bold text-emerald-500"
+                            ? "rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-bold text-amber-500"
                             : "rounded-md border border-blue-500/30 bg-blue-500/10 px-2 py-0.5 text-[11px] font-bold text-blue-500"
                         }
                       >
@@ -2868,7 +2855,7 @@ function AdminDashboard() {
                       <span
                         className={
                           order.status === "completed"
-                            ? "rounded-full bg-emerald-500/15 px-3 py-0.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400"
+                            ? "rounded-full bg-amber-500/15 px-3 py-0.5 text-xs font-semibold text-amber-600 dark:text-amber-400"
                             : "rounded-full bg-amber-500/15 px-3 py-0.5 text-xs font-semibold text-amber-600 dark:text-amber-400"
                         }
                       >
@@ -2951,7 +2938,7 @@ function AdminDashboard() {
                     <span
                       className={
                         order.paymentStatus === "verified"
-                          ? "rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-bold text-emerald-500"
+                          ? "rounded-full bg-amber-500/15 px-2.5 py-0.5 font-bold text-amber-500"
                           : order.paymentStatus === "pending_verify"
                             ? "rounded-full bg-amber-500/15 px-2.5 py-0.5 font-bold text-amber-500"
                             : "rounded-full bg-zinc-500/15 px-2.5 py-0.5 font-semibold text-muted-foreground"
@@ -2983,7 +2970,7 @@ function AdminDashboard() {
                         size="sm"
                         disabled={loading}
                         onClick={() => handleVerifyPayment(order.id)}
-                        className="h-7 cursor-pointer rounded-lg bg-emerald-600 px-3 text-[11px] font-bold text-white hover:bg-emerald-500"
+                        className="h-7 cursor-pointer rounded-lg bg-amber-600 px-3 text-[11px] font-bold text-white hover:bg-amber-500"
                       >
                         ✓ ငွေဝင်ပြီး အတည်ပြုမည်
                       </Button>
@@ -3142,14 +3129,14 @@ function AdminDashboard() {
           return (
             <section className="space-y-6">
               {/* ရက်စွဲရွေးချယ်ရန် နှင့် ရှာဖွေရန် Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-500/25 bg-card p-4 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/25 bg-card p-4 shadow-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setReportDate(todayStr)}
                     className={`h-9 cursor-pointer rounded-xl px-3.5 text-xs font-bold transition-all ${
                       reportDate === todayStr
-                        ? "bg-emerald-500 text-zinc-950 shadow-sm"
+                        ? "bg-amber-500 text-zinc-950 shadow-sm"
                         : "border border-border bg-secondary/50 text-foreground hover:bg-secondary"
                     }`}
                   >
@@ -3161,7 +3148,7 @@ function AdminDashboard() {
                     onClick={() => setReportDate(yesterdayStr)}
                     className={`h-9 cursor-pointer rounded-xl px-3.5 text-xs font-bold transition-all ${
                       reportDate === yesterdayStr
-                        ? "bg-emerald-500 text-zinc-950 shadow-sm"
+                        ? "bg-amber-500 text-zinc-950 shadow-sm"
                         : "border border-border bg-secondary/50 text-foreground hover:bg-secondary"
                     }`}
                   >
@@ -3184,7 +3171,7 @@ function AdminDashboard() {
                     type="date"
                     value={reportDate}
                     onChange={(e) => setReportDate(e.target.value)}
-                    className="h-9 rounded-xl border border-emerald-500/35 bg-background px-3 text-xs font-bold outline-none focus:border-emerald-500"
+                    className="h-9 rounded-xl border border-amber-500/35 bg-background px-3 text-xs font-bold outline-none focus:border-amber-500"
                   />
                 </div>
 
@@ -3197,17 +3184,17 @@ function AdminDashboard() {
                       ? "ဝယ်သူ၊ ဖုန်း၊ စာရင်းကိုင်အမည် ရှာရန်..."
                       : "Search customer, phone, staff..."
                   }
-                  className="h-9 w-full rounded-xl border border-emerald-500/35 bg-background px-3.5 text-xs outline-none focus:border-emerald-500 sm:w-64"
+                  className="h-9 w-full rounded-xl border border-amber-500/35 bg-background px-3.5 text-xs outline-none focus:border-amber-500 sm:w-64"
                 />
               </div>
 
               {/* ငွေသား / Pay / အကြွေး အနှစ်ချုပ် ကတ်ပြားများ (Admin ငွေစာရင်း စစ်ဆေးရန်) */}
               <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-4 shadow-sm">
-                  <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                <div className="rounded-2xl border border-amber-500/35 bg-amber-500/10 p-4 shadow-sm">
+                  <p className="text-xs font-bold text-amber-700 dark:text-amber-300">
                     {lang === "my" ? "လက်ငင်း ငွေသား (Cash)" : "Cash in Drawer"}
                   </p>
-                  <p className="mt-2 font-mono text-2xl font-black tracking-tight tabular-nums sm:text-3xl text-emerald-600 dark:text-emerald-400 sm:text-xl">
+                  <p className="mt-2 font-mono text-2xl font-black tracking-tight tabular-nums sm:text-3xl text-amber-600 dark:text-amber-400 sm:text-xl">
                     {cashRevenue.toLocaleString()} <span className="text-xs font-bold">Ks</span>
                   </p>
                   <p className="mt-1 text-[11px] text-muted-foreground">
@@ -3271,7 +3258,7 @@ function AdminDashboard() {
 
               {/* ပစ္စည်းကုဒ်အလိုက် တိကျစွာ ပေါင်းစည်းထားသော ရောင်းရမှု စာရင်းချုပ် */}
               {itemSummaryList.length > 0 && (
-                <div className="rounded-2xl border border-emerald-500/25 bg-card p-5 shadow-sm">
+                <div className="rounded-2xl border border-amber-500/25 bg-card p-5 shadow-sm">
                   <h3 className="mb-3 text-sm font-bold text-foreground">
                     {lang === "my"
                       ? `ပစ္စည်းအမျိုးအစားအလိုက် ရောင်းရမှု စာရင်းချုပ် (${reportDate || "အားလုံး"})`
@@ -3287,12 +3274,12 @@ function AdminDashboard() {
                           <p className="truncate font-bold text-foreground">{item.name}</p>
                           <p className="mt-0.5 text-muted-foreground">
                             {lang === "my" ? "ထွက်ရှိအရေအတွက်:" : "Qty Sold:"}{" "}
-                            <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                            <span className="font-bold text-amber-600 dark:text-amber-400">
                               {item.qty.toLocaleString()}
                             </span>
                           </p>
                         </div>
-                        <span className="shrink-0 font-mono text-sm font-extrabold tabular-nums text-emerald-500 sm:text-base">
+                        <span className="shrink-0 font-mono text-sm font-extrabold tabular-nums text-amber-500 sm:text-base">
                           {item.amount.toLocaleString()} Ks
                         </span>
                       </div>
@@ -3309,7 +3296,7 @@ function AdminDashboard() {
                     : "No purchase records found for the selected date."}
                 </p>
               ) : (
-                <div className="overflow-x-auto rounded-2xl border border-emerald-500/25 bg-card shadow-sm">
+                <div className="overflow-x-auto rounded-2xl border border-amber-500/25 bg-card shadow-sm">
                   <table className="w-full text-left text-sm">
                     <thead className="border-b bg-muted/50 text-xs uppercase text-muted-foreground">
                       <tr>
@@ -3345,7 +3332,7 @@ function AdminDashboard() {
                             }`}
                           >
                             <td className="px-4 py-3">
-                              <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                              <span className="font-mono text-xs font-bold text-amber-600 dark:text-amber-400">
                                 ORD-{String(o.id).padStart(4, "0")}
                               </span>
                               {o.soldBy && (
@@ -3364,11 +3351,11 @@ function AdminDashboard() {
                               <ul className="space-y-1 text-xs">
                                 {(o.items || []).map((it: any, i: number) => (
                                   <li key={i} className="flex items-center gap-1.5">
-                                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
                                     <span className="font-medium text-foreground">
                                       {lang === "my" ? it.nameMy || it.name : it.nameEn || it.name}
                                     </span>
-                                    <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                                    <span className="font-bold text-amber-600 dark:text-amber-400">
                                       × {Number(it.qty || 0).toLocaleString()}
                                     </span>
                                   </li>
@@ -3391,7 +3378,7 @@ function AdminDashboard() {
                                     {lang === "my" ? "အကြွေးကျန် (Credit)" : "Credit Unpaid"}
                                   </span>
                                 ) : isPaid ? (
-                                  <span className="inline-flex w-fit items-center rounded-full border border-emerald-300 bg-emerald-100/80 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-400">
+                                  <span className="inline-flex w-fit items-center rounded-full border border-amber-300 bg-amber-100/80 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-400">
                                     {lang === "my" ? "ငွေရပြီး" : "Paid"}
                                   </span>
                                 ) : (
@@ -3431,7 +3418,7 @@ function AdminDashboard() {
                                 <button
                                   type="button"
                                   onClick={() => handlePrintOrderSlip(o)}
-                                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 text-xs font-bold text-emerald-700 transition-all hover:bg-emerald-500 hover:text-zinc-950 dark:text-emerald-400 dark:hover:text-zinc-950"
+                                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 text-xs font-bold text-amber-700 transition-all hover:bg-amber-500 hover:text-zinc-950 dark:text-amber-400 dark:hover:text-zinc-950"
                                 >
                                   <Printer className="size-3.5" />
                                   <span>Print</span>
@@ -3477,7 +3464,7 @@ function AdminDashboard() {
                     onClick={() => setUserRoleFilter("all")}
                     className={`inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl px-3.5 text-xs font-bold transition-all ${
                       userRoleFilter === "all"
-                        ? "bg-emerald-500 text-zinc-950 shadow-md shadow-emerald-500/20"
+                        ? "bg-amber-500 text-zinc-950 shadow-md shadow-amber-500/20"
                         : "border border-border bg-secondary/50 text-foreground hover:bg-secondary"
                     }`}
                   >
@@ -3534,7 +3521,7 @@ function AdminDashboard() {
                     onClick={() => setUserRoleFilter("user")}
                     className={`inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl px-3.5 text-xs font-bold transition-all ${
                       userRoleFilter === "user"
-                        ? "bg-emerald-500 text-zinc-950 shadow-md shadow-emerald-500/20"
+                        ? "bg-amber-500 text-zinc-950 shadow-md shadow-amber-500/20"
                         : "border border-border bg-secondary/50 text-foreground hover:bg-secondary"
                     }`}
                   >
@@ -3655,7 +3642,7 @@ function AdminDashboard() {
                         ? "အမည်၊ ဖုန်း/Gmail၊ လိပ်စာ ရှာရန်..."
                         : "Search name, phone/Gmail, address..."
                     }
-                    className="h-9 w-full rounded-xl border bg-background pr-3.5 pl-9 text-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-9 w-full rounded-xl border bg-background pr-3.5 pl-9 text-sm outline-none transition focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
                   />
                 </div>
               </div>
@@ -3705,7 +3692,7 @@ function AdminDashboard() {
                                       ? "bg-gradient-to-br from-amber-500 to-orange-600"
                                       : u.role === "accountant"
                                         ? "bg-gradient-to-br from-sky-500 to-blue-600"
-                                        : "bg-gradient-to-br from-emerald-500 to-teal-600"
+                                        : "bg-gradient-to-br from-amber-500 to-teal-600"
                                   }`}
                                 >
                                   {initial}
@@ -3765,7 +3752,7 @@ function AdminDashboard() {
                                   <span>{lang === "my" ? "စာရင်းကိုင်" : "Accountant"}</span>
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-100/80 px-2.5 py-1 text-xs font-bold text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-400">
+                                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-100/80 px-2.5 py-1 text-xs font-bold text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-400">
                                   <svg
                                     className="size-3.5 shrink-0"
                                     viewBox="0 0 24 24"
@@ -3814,7 +3801,7 @@ function AdminDashboard() {
                                   </svg>
                                 ) : (
                                   <svg
-                                    className="size-4 shrink-0 text-emerald-500"
+                                    className="size-4 shrink-0 text-amber-500"
                                     viewBox="0 0 24 24"
                                     fill="none"
                                   >
@@ -4024,8 +4011,8 @@ function AdminDashboard() {
                 }}
                 className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-bold transition-all ${
                   settingsSubTab === "locations"
-                    ? "bg-emerald-500 text-zinc-950 shadow-md shadow-emerald-500/20"
-                    : "border border-border bg-card text-muted-foreground hover:border-emerald-500/40 hover:text-foreground"
+                    ? "bg-amber-500 text-zinc-950 shadow-md shadow-amber-500/20"
+                    : "border border-border bg-card text-muted-foreground hover:border-amber-500/40 hover:text-foreground"
                 }`}
               >
                 <svg className="size-4 shrink-0" viewBox="0 0 24 24" fill="none">
@@ -4050,8 +4037,8 @@ function AdminDashboard() {
                 }}
                 className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-bold transition-all ${
                   settingsSubTab === "appearance"
-                    ? "bg-emerald-500 text-zinc-950 shadow-md shadow-emerald-500/20"
-                    : "border border-border bg-card text-muted-foreground hover:border-emerald-500/40 hover:text-foreground"
+                    ? "bg-amber-500 text-zinc-950 shadow-md shadow-amber-500/20"
+                    : "border border-border bg-card text-muted-foreground hover:border-amber-500/40 hover:text-foreground"
                 }`}
               >
                 <svg className="size-4 shrink-0" viewBox="0 0 24 24" fill="none">
@@ -4194,11 +4181,11 @@ function AdminDashboard() {
           {settingsSubTab === "locations" && (
             <form
               onSubmit={handleSaveShopInfo}
-              className="space-y-6 rounded-3xl border border-emerald-500/25 bg-card p-6 shadow-xl shadow-emerald-950/10 sm:p-8"
+              className="space-y-6 rounded-3xl border border-amber-500/25 bg-card p-6 shadow-xl shadow-amber-950/10 sm:p-8"
             >
               <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border/70 pb-5">
                 <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-bold tracking-wider text-emerald-600 uppercase dark:text-emerald-400">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-[11px] font-bold tracking-wider text-amber-600 uppercase dark:text-amber-400">
                     <svg className="size-3.5" viewBox="0 0 24 24" fill="none">
                       <path
                         d="M12 21C16 17 19 13.4183 19 9.5C19 5.35786 15.866 2 12 2C8.13401 2 5 5.35786 5 9.5C5 13.4183 8 17 12 21Z"
@@ -4222,7 +4209,7 @@ function AdminDashboard() {
                   <button
                     type="button"
                     onClick={addNewBranch}
-                    className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-4 text-xs font-bold text-emerald-700 transition-all hover:bg-emerald-500 hover:text-zinc-950 dark:text-emerald-300 dark:hover:text-zinc-950"
+                    className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 text-xs font-bold text-amber-700 transition-all hover:bg-amber-500 hover:text-zinc-950 dark:text-amber-300 dark:hover:text-zinc-950"
                   >
                     <PlusCircle className="size-4" />
                     <span>{lang === "my" ? "ဆိုင်ခွဲအသစ်ထည့်မည်" : "Add Branch"}</span>
@@ -4231,7 +4218,7 @@ function AdminDashboard() {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 px-5 text-xs font-extrabold text-zinc-950 shadow-md shadow-emerald-500/20 transition-all hover:brightness-105 active:scale-95 disabled:opacity-50"
+                    className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-teal-400 px-5 text-xs font-extrabold text-zinc-950 shadow-md shadow-amber-500/20 transition-all hover:brightness-105 active:scale-95 disabled:opacity-50"
                   >
                     <Save className="size-4" />
                     <span>
@@ -4259,8 +4246,8 @@ function AdminDashboard() {
                           onClick={() => setEditingIdx(idx)}
                           className={`inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl border px-4 text-xs font-bold transition-all ${
                             editingIdx === idx
-                              ? "border-emerald-500 bg-emerald-500 text-zinc-950 shadow-sm"
-                              : "border-border bg-secondary/50 text-foreground hover:border-emerald-500/50 hover:bg-secondary"
+                              ? "border-amber-500 bg-amber-500 text-zinc-950 shadow-sm"
+                              : "border-border bg-secondary/50 text-foreground hover:border-amber-500/50 hover:bg-secondary"
                           }`}
                         >
                           <svg className="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none">
@@ -4305,12 +4292,12 @@ function AdminDashboard() {
                   {editingBranch && (
                     <div className="space-y-6">
                       {/* အပေါ်ပိုင်း - ဆိုင်ခွဲ အချက်အလက်များ Card */}
-                      <div className="space-y-5 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.03] p-5 sm:p-6">
+                      <div className="space-y-5 rounded-2xl border border-amber-500/25 bg-amber-500/[0.03] p-5 sm:p-6">
                         <div className="grid gap-5 sm:grid-cols-2">
                           <div>
                             <label className="mb-2.5 flex items-center gap-2 text-xs font-bold text-foreground">
                               <svg
-                                className="size-4 text-emerald-500"
+                                className="size-4 text-amber-500"
                                 viewBox="0 0 24 24"
                                 fill="none"
                               >
@@ -4330,7 +4317,7 @@ function AdminDashboard() {
                               onChange={(e) =>
                                 updateBranchField(editingIdx, "cityMy", e.target.value)
                               }
-                              className="h-11 w-full rounded-xl border border-emerald-500/35 bg-background px-3.5 text-sm font-medium outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                              className="h-11 w-full rounded-xl border border-amber-500/35 bg-background px-3.5 text-sm font-medium outline-none transition-all focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
                             />
                           </div>
 
@@ -4359,7 +4346,7 @@ function AdminDashboard() {
                               onChange={(e) =>
                                 updateBranchField(editingIdx, "cityEn", e.target.value)
                               }
-                              className="h-11 w-full rounded-xl border border-emerald-500/35 bg-background px-3.5 text-sm font-medium outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                              className="h-11 w-full rounded-xl border border-amber-500/35 bg-background px-3.5 text-sm font-medium outline-none transition-all focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
                             />
                           </div>
                         </div>
@@ -4368,7 +4355,7 @@ function AdminDashboard() {
                           <div>
                             <label className="mb-2.5 flex items-center gap-2 text-xs font-bold text-foreground">
                               <svg
-                                className="size-4 text-emerald-500"
+                                className="size-4 text-amber-500"
                                 viewBox="0 0 24 24"
                                 fill="none"
                               >
@@ -4388,7 +4375,7 @@ function AdminDashboard() {
                               onChange={(e) =>
                                 updateBranchField(editingIdx, "addressMy", e.target.value)
                               }
-                              className="h-11 w-full rounded-xl border border-emerald-500/35 bg-background px-3.5 text-sm font-medium outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                              className="h-11 w-full rounded-xl border border-amber-500/35 bg-background px-3.5 text-sm font-medium outline-none transition-all focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
                             />
                           </div>
 
@@ -4411,7 +4398,7 @@ function AdminDashboard() {
                               onChange={(e) =>
                                 updateBranchField(editingIdx, "addressEn", e.target.value)
                               }
-                              className="h-11 w-full rounded-xl border border-emerald-500/35 bg-background px-3.5 text-sm font-medium outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                              className="h-11 w-full rounded-xl border border-amber-500/35 bg-background px-3.5 text-sm font-medium outline-none transition-all focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
                             />
                           </div>
                         </div>
@@ -4420,7 +4407,7 @@ function AdminDashboard() {
                           <div>
                             <label className="mb-2.5 flex items-center gap-2 text-xs font-bold text-foreground">
                               <svg
-                                className="size-4 text-emerald-500"
+                                className="size-4 text-amber-500"
                                 viewBox="0 0 24 24"
                                 fill="none"
                               >
@@ -4441,7 +4428,7 @@ function AdminDashboard() {
                               onChange={(e) =>
                                 updateBranchField(editingIdx, "phone", e.target.value)
                               }
-                              className="h-11 w-full rounded-xl border border-emerald-500/35 bg-background px-3.5 font-mono text-sm font-medium outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                              className="h-11 w-full rounded-xl border border-amber-500/35 bg-background px-3.5 font-mono text-sm font-medium outline-none transition-all focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
                             />
                           </div>
 
@@ -4475,7 +4462,7 @@ function AdminDashboard() {
                               onChange={(e) =>
                                 updateBranchField(editingIdx, "hoursMy", e.target.value)
                               }
-                              className="h-11 w-full rounded-xl border border-emerald-500/35 bg-background px-3.5 text-sm font-medium outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                              className="h-11 w-full rounded-xl border border-amber-500/35 bg-background px-3.5 text-sm font-medium outline-none transition-all focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
                             />
                           </div>
 
@@ -4505,7 +4492,7 @@ function AdminDashboard() {
                               onChange={(e) =>
                                 updateBranchField(editingIdx, "mapQuery", e.target.value)
                               }
-                              className="h-11 w-full rounded-xl border border-emerald-500/35 bg-background px-3.5 text-sm font-medium outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                              className="h-11 w-full rounded-xl border border-amber-500/35 bg-background px-3.5 text-sm font-medium outline-none transition-all focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
                             />
                           </div>
                         </div>
@@ -4534,10 +4521,10 @@ function AdminDashboard() {
                           "&t=&z=15&ie=UTF8&iwloc=&output=embed";
 
                         return (
-                          <div className="overflow-hidden rounded-2xl border border-emerald-500/30 bg-card shadow-md">
+                          <div className="overflow-hidden rounded-2xl border border-amber-500/30 bg-card shadow-md">
                             <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-4 py-3">
                               <span className="inline-flex items-center gap-2 text-xs font-bold text-foreground">
-                                <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-500" />
+                                <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-amber-500" />
                                 {lang === "my"
                                   ? `Google Map တည်နေရာအကြိုကြည့်ရှုခြင်း (${editingBranch.cityMy || "Branch"})`
                                   : `Live Google Map Preview (${editingBranch.cityEn || "Branch"})`}
@@ -4547,7 +4534,7 @@ function AdminDashboard() {
                                 href={mapLink}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-500 hover:text-zinc-950 dark:text-emerald-400 dark:hover:text-zinc-950"
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-bold text-amber-700 transition hover:bg-amber-500 hover:text-zinc-950 dark:text-amber-400 dark:hover:text-zinc-950"
                               >
                                 <span>
                                   {lang === "my" ? "Google Maps တွင် ဖွင့်ကြည့်ရန်" : "Open in Google Maps"}
@@ -4580,11 +4567,11 @@ function AdminDashboard() {
           {settingsSubTab === "appearance" && (
             <form
               onSubmit={handleSaveLoginTheme}
-              className="space-y-6 rounded-3xl border border-emerald-500/25 bg-card p-6 shadow-xl sm:p-8"
+              className="space-y-6 rounded-3xl border border-amber-500/25 bg-card p-6 shadow-xl sm:p-8"
             >
               <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
                 <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-bold tracking-wider text-emerald-600 uppercase dark:text-emerald-400">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-[11px] font-bold tracking-wider text-amber-600 uppercase dark:text-amber-400">
                     <Sparkles className="size-3.5" />
                     LOGIN APPEARANCE
                   </span>
@@ -4596,7 +4583,7 @@ function AdminDashboard() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 px-6 text-xs font-extrabold text-zinc-950 shadow-md"
+                  className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-teal-400 px-6 text-xs font-extrabold text-zinc-950 shadow-md"
                 >
                   <Save className="size-4" />
                   <span>{lang === "my" ? "ပြောင်းလဲမှု သိမ်းမည်" : "Save Appearance"}</span>
@@ -4604,9 +4591,9 @@ function AdminDashboard() {
               </div>
 
               <div className="grid gap-6 md:grid-cols-2">
-                <div className="space-y-3 rounded-2xl border border-emerald-500/25 bg-background/50 p-4">
+                <div className="space-y-3 rounded-2xl border border-amber-500/25 bg-background/50 p-4">
                   <label className="flex items-center gap-2 text-xs font-bold">
-                    <ImagePlus className="size-4 text-emerald-500" />
+                    <ImagePlus className="size-4 text-amber-500" />
                     <span>
                       {lang === "my" ? "ညာဘက် နောက်ခံပုံ (Background)" : "Right Panel Background"}
                     </span>
@@ -4628,11 +4615,11 @@ function AdminDashboard() {
                         setLoginBg(URL.createObjectURL(f));
                       }
                     }}
-                    className="w-full cursor-pointer text-xs file:mr-3 file:cursor-pointer file:rounded-xl file:border-0 file:bg-emerald-500 file:px-3.5 file:py-1.5 file:font-bold file:text-zinc-950"
+                    className="w-full cursor-pointer text-xs file:mr-3 file:cursor-pointer file:rounded-xl file:border-0 file:bg-amber-500 file:px-3.5 file:py-1.5 file:font-bold file:text-zinc-950"
                   />
                 </div>
 
-                <div className="space-y-3 rounded-2xl border border-emerald-500/25 bg-background/50 p-4">
+                <div className="space-y-3 rounded-2xl border border-amber-500/25 bg-background/50 p-4">
                   <div className="flex items-center justify-between">
                     <label className="flex items-center gap-2 text-xs font-bold">
                       <Sparkles className="size-4 text-amber-500" />
@@ -4660,8 +4647,8 @@ function AdminDashboard() {
                         className="h-20 w-20 rounded-2xl bg-white object-contain p-2"
                       />
                     ) : (
-                      <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500/20 text-emerald-400">
-                        <Sprout className="size-8" />
+                      <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-500/20 text-amber-400">
+                        <BrandLogo className="size-12" />
                       </div>
                     )}
                   </div>
@@ -4675,7 +4662,7 @@ function AdminDashboard() {
                         setLoginLogo(URL.createObjectURL(f));
                       }
                     }}
-                    className="w-full cursor-pointer text-xs file:mr-3 file:cursor-pointer file:rounded-xl file:border-0 file:bg-emerald-500 file:px-3.5 file:py-1.5 file:font-bold file:text-zinc-950"
+                    className="w-full cursor-pointer text-xs file:mr-3 file:cursor-pointer file:rounded-xl file:border-0 file:bg-amber-500 file:px-3.5 file:py-1.5 file:font-bold file:text-zinc-950"
                   />
                 </div>
               </div>
@@ -4748,7 +4735,7 @@ function AdminDashboard() {
               {/* စာရင်းကိုင် Gmail */}
               <div className="space-y-4 border-t pt-6">
                 <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-bold tracking-wider text-emerald-500 uppercase">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-[11px] font-bold tracking-wider text-amber-500 uppercase">
                     <ShieldCheck className="size-3.5" />
                     ACCOUNTANT (IN-STORE POS) WHITELIST
                   </span>
@@ -4768,12 +4755,12 @@ function AdminDashboard() {
                     required
                     value={newAccountantEmail}
                     onChange={(e) => setNewAccountantEmail(e.target.value)}
-                    className="h-11 flex-1 rounded-xl border border-emerald-500/35 bg-background px-4 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 flex-1 rounded-xl border border-amber-500/35 bg-background px-4 text-sm outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
                   />
                   <button
                     type="submit"
                     disabled={loading}
-                    className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-500 px-6 text-xs font-extrabold text-zinc-950 shadow-sm transition hover:bg-emerald-400"
+                    className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-amber-500 px-6 text-xs font-extrabold text-zinc-950 shadow-sm transition hover:bg-amber-400"
                   >
                     <PlusCircle className="size-4" />
                     <span>{lang === "my" ? "စာရင်းကိုင် ထည့်မည်" : "Add Accountant"}</span>
@@ -4794,7 +4781,7 @@ function AdminDashboard() {
                         className="flex items-center justify-between rounded-2xl border bg-background/60 px-4 py-2.5 text-sm"
                       >
                         <div className="flex items-center gap-3">
-                          <span className="flex size-8 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-500">
+                          <span className="flex size-8 items-center justify-center rounded-xl bg-amber-500/15 text-amber-500">
                             <CheckCircle2 className="size-4" />
                           </span>
                           <span className="font-mono font-semibold">{email}</span>
@@ -4885,7 +4872,7 @@ function AdminDashboard() {
                       onChange={(e) => setAutoMinAmount(e.target.value)}
                       className="h-12 w-full rounded-xl border border-amber-500/40 bg-background px-4 font-mono text-base font-extrabold text-foreground outline-none focus:border-amber-500"
                     />
-                    <p className="text-xs font-extrabold text-emerald-500">
+                    <p className="text-xs font-extrabold text-amber-500">
                       = {Number(autoMinAmount || 0).toLocaleString("en-US")} ကျပ် (
                       {lang === "my"
                         ? `${(Number(autoMinAmount || 0) / 100000).toLocaleString("en-US")} သိန်း`
@@ -4999,7 +4986,7 @@ function AdminDashboard() {
                 {paymentAccounts.map((acc, idx) => (
                   <div
                     key={acc.id}
-                    className="space-y-4 rounded-2xl border border-emerald-500/20 bg-background/60 p-5 shadow-xs"
+                    className="space-y-4 rounded-2xl border border-amber-500/20 bg-background/60 p-5 shadow-xs"
                   >
                     {/* Brand Logo & QR Upload Button */}
                     <div className="flex items-center justify-between gap-2">
@@ -5030,7 +5017,7 @@ function AdminDashboard() {
                         </div>
                       </div>
 
-                      <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 text-xs font-bold text-emerald-700 transition hover:bg-emerald-500 hover:text-zinc-950 dark:text-emerald-300 dark:hover:text-zinc-950">
+                      <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 text-xs font-bold text-amber-700 transition hover:bg-amber-500 hover:text-zinc-950 dark:text-amber-300 dark:hover:text-zinc-950">
                         <ImagePlus className="size-3.5" />
                         <span>{lang === "my" ? "QR ပုံတင်ရန်" : "Upload QR"}</span>
                         <input
@@ -5058,7 +5045,7 @@ function AdminDashboard() {
                               ),
                             )
                           }
-                          className="h-10 w-full rounded-xl border border-emerald-500/30 bg-background px-3.5 text-xs font-bold outline-none focus:border-emerald-500"
+                          className="h-10 w-full rounded-xl border border-amber-500/30 bg-background px-3.5 text-xs font-bold outline-none focus:border-amber-500"
                         />
                       </div>
 
@@ -5076,14 +5063,14 @@ function AdminDashboard() {
                               ),
                             )
                           }
-                          className="h-10 w-full rounded-xl border border-emerald-500/30 bg-background px-3.5 font-mono text-xs font-bold outline-none focus:border-emerald-500"
+                          className="h-10 w-full rounded-xl border border-amber-500/30 bg-background px-3.5 font-mono text-xs font-bold outline-none focus:border-amber-500"
                         />
                       </div>
                     </div>
 
                     {/* QR Preview (ကြီးကြီးနှင့် ကြည်လင်ပြတ်သားစွာ ပြသရန်) */}
                     {acc.qrImage && (
-                      <div className="flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-emerald-500/30 bg-white p-4 shadow-sm">
+                      <div className="flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-amber-500/30 bg-white p-4 shadow-sm">
                         <a
                           href={acc.qrImage}
                           target="_blank"
@@ -5101,7 +5088,7 @@ function AdminDashboard() {
                           href={acc.qrImage}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-[11px] font-bold text-emerald-700 hover:underline"
+                          className="text-[11px] font-bold text-amber-700 hover:underline"
                         >
                           {lang === "my" ? "🔍 ပုံအပြည့် ချဲ့ကြည့်ရန်" : "🔍 View Full Size QR"}
                         </a>

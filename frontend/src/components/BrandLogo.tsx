@@ -1,86 +1,74 @@
 export function BrandLogo({ className = "size-10" }: { className?: string }) {
   return (
     <div
-      className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-950 p-1.5 shadow-lg shadow-emerald-600/30 ring-1 ring-emerald-300/40 ${className}`}
+      className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 p-1.5 shadow-lg shadow-amber-500/20 ring-2 ring-amber-400/70 ${className}`}
     >
       <svg viewBox="0 0 48 48" fill="none" className="h-full w-full">
-        {/* Outer Gold & Emerald Hexagon Emblem */}
-        <path
-          d="M24 3.5L41.5 13.6V34.4L24 44.5L6.5 34.4V13.6L24 3.5Z"
-          fill="url(#leyarBgGlow)"
-          stroke="url(#leyarGoldGrad)"
-          strokeWidth="2"
-          strokeLinejoin="round"
-        />
-
-        {/* Inner Subtle Ring */}
-        <path
-          d="M24 7.5L38 15.6V32.4L24 40.5L10 32.4V15.6L24 7.5Z"
-          stroke="#A7F3D0"
-          strokeOpacity="0.25"
-          strokeWidth="1"
-        />
-
-        {/* Bold Architectural "L" Monogram */}
-        <path
-          d="M15.5 15.5V31.5H24.5"
-          stroke="#FFFFFF"
-          strokeWidth="3.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-
-        {/* Golden Wheat Stalk (Right Side) */}
-        <path
-          d="M30 32V15.5"
-          stroke="url(#leyarGoldGrad)"
+        {/* Bright Gold Outer Ring */}
+        <circle
+          cx="24"
+          cy="24"
+          r="20"
+          stroke="url(#brightGold)"
           strokeWidth="2.4"
+          fill="#0F172A"
+        />
+
+        {/* Crisp White "L" */}
+        <path
+          d="M15 15V32H24.5"
+          stroke="#FFFFFF"
+          strokeWidth="4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+
+        {/* Bright Gold Wheat Stalk */}
+        <path
+          d="M30.5 32.5V15"
+          stroke="#FACC15"
+          strokeWidth="2.8"
           strokeLinecap="round"
         />
-        {/* Wheat Grains */}
         <ellipse
-          cx="27.3"
-          cy="18.2"
-          rx="1.9"
-          ry="3.1"
-          transform="rotate(-32 27.3 18.2)"
+          cx="27.5"
+          cy="18"
+          rx="2.1"
+          ry="3.3"
+          transform="rotate(-32 27.5 18)"
           fill="#FEF08A"
         />
         <ellipse
-          cx="32.7"
-          cy="18.2"
-          rx="1.9"
-          ry="3.1"
-          transform="rotate(32 32.7 18.2)"
-          fill="#F59E0B"
+          cx="33.5"
+          cy="18"
+          rx="2.1"
+          ry="3.3"
+          transform="rotate(32 33.5 18)"
+          fill="#FACC15"
         />
         <ellipse
-          cx="27.3"
-          cy="23.5"
-          rx="1.9"
-          ry="3.1"
-          transform="rotate(-32 27.3 23.5)"
+          cx="27.5"
+          cy="24"
+          rx="2.1"
+          ry="3.3"
+          transform="rotate(-32 27.5 24)"
           fill="#FEF08A"
         />
         <ellipse
-          cx="32.7"
-          cy="23.5"
-          rx="1.9"
-          ry="3.1"
-          transform="rotate(32 32.7 23.5)"
-          fill="#F59E0B"
+          cx="33.5"
+          cy="24"
+          rx="2.1"
+          ry="3.3"
+          transform="rotate(32 33.5 24)"
+          fill="#FACC15"
         />
-        <circle cx="30" cy="13.2" r="2" fill="#FDE047" />
+        <circle cx="30.5" cy="12.5" r="2.2" fill="#FEF08A" />
 
         <defs>
-          <linearGradient id="leyarBgGlow" x1="8" y1="6" x2="40" y2="42" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#064E3B" stopOpacity="0.85" />
-            <stop offset="1" stopColor="#022C22" stopOpacity="0.95" />
-          </linearGradient>
-          <linearGradient id="leyarGoldGrad" x1="12" y1="5" x2="38" y2="43" gradientUnits="userSpaceOnUse">
+          <linearGradient id="brightGold" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
             <stop stopColor="#FEF08A" />
             <stop offset="0.5" stopColor="#FACC15" />
-            <stop offset="1" stopColor="#D97706" />
+            <stop offset="1" stopColor="#F59E0B" />
           </linearGradient>
         </defs>
       </svg>
