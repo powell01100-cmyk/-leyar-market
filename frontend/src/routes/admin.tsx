@@ -118,6 +118,12 @@ type AdminUserRecord = {
 
 function AdminDashboard() {
   const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth();
+  // Browser Tab အသစ်ဖွင့်တိုင်း Admin Password မဖြစ်မနေ ပြန်တောင်းရန်
+  useEffect(() => {
+    if (isAuthReady && isAdmin && !sessionStorage.getItem("leyar_admin_tab_verified")) {
+      logoutAdmin();
+    }
+  }, [isAuthReady, isAdmin, logoutAdmin]);
 
   const { lang } = useLang();
 
@@ -626,6 +632,13 @@ function AdminDashboard() {
       const data = await res.json();
       if (res.ok && data.success) {
         loginAdmin(passwordInput);
+        if (res.ok && data.success) {
+          sessionStorage.setItem("leyar_admin_tab_verified", "1");
+          loginAdmin(passwordInput);
+          setUsernameInput("");
+          setPasswordInput("");
+        }
+
         setUsernameInput("");
         setPasswordInput("");
       } else {
@@ -638,6 +651,7 @@ function AdminDashboard() {
   };
 
   const handleLogout = () => {
+    sessionStorage.removeItem("leyar_admin_tab_verified");
     logoutAdmin(); // AuthContext မှ ရှင်းထုတ်မည်
 
     setPasswordInput("");

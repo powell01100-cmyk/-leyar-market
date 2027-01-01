@@ -1904,7 +1904,7 @@ export function SiteHeader() {
 
         {/* ညာဘက် ခလုတ်များ */}
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          {isAdmin && (
+                 {isAdmin && (
             <Button
               asChild
               size="sm"
@@ -1916,6 +1916,7 @@ export function SiteHeader() {
               </Link>
             </Button>
           )}
+
 
           <Button
             asChild
