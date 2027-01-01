@@ -1,3 +1,6 @@
 node_modules
 .output
 .env
+
+frontend/src/note.md
+frontend/public/crop_medicine/[1-4].jpg
