@@ -1,48 +1,86 @@
 export function BrandLogo({ className = "size-10" }: { className?: string }) {
   return (
     <div
-      className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-900 p-1.5 shadow-lg shadow-emerald-600/25 ring-1 ring-emerald-300/40 ${className}`}
+      className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-950 p-1.5 shadow-lg shadow-emerald-600/30 ring-1 ring-emerald-300/40 ${className}`}
     >
-      <svg viewBox="0 0 40 40" fill="none" className="h-full w-full">
-        {/* နောက်ခံ ရွှေရောင် တက်နေဝန်း (Golden Sun) */}
-        <circle cx="27" cy="12" r="5.5" fill="url(#leyarSun)" />
-
-        {/* လယ်ကွင်းစိမ်း လှိုင်းတွန့်များ (Rolling Green Fields) */}
+      <svg viewBox="0 0 48 48" fill="none" className="h-full w-full">
+        {/* Outer Gold & Emerald Hexagon Emblem */}
         <path
-          d="M4 27C10 22.5 17 23 23 26.5C27.5 29 32 28.5 36 26V32C36 33.6569 34.6569 35 33 35H7C5.34315 35 4 33.6569 4 32V27Z"
-          fill="url(#leyarField)"
+          d="M24 3.5L41.5 13.6V34.4L24 44.5L6.5 34.4V13.6L24 3.5Z"
+          fill="url(#leyarBgGlow)"
+          stroke="url(#leyarGoldGrad)"
+          strokeWidth="2"
+          strokeLinejoin="round"
         />
 
-        {/* အလယ် ပင်စည်နှင့် ရွှေစပါးနှံ (Golden Grain & Sprout) */}
+        {/* Inner Subtle Ring */}
         <path
-          d="M19 31V11"
+          d="M24 7.5L38 15.6V32.4L24 40.5L10 32.4V15.6L24 7.5Z"
+          stroke="#A7F3D0"
+          strokeOpacity="0.25"
+          strokeWidth="1"
+        />
+
+        {/* Bold Architectural "L" Monogram */}
+        <path
+          d="M15.5 15.5V31.5H24.5"
           stroke="#FFFFFF"
-          strokeWidth="2.5"
+          strokeWidth="3.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+
+        {/* Golden Wheat Stalk (Right Side) */}
+        <path
+          d="M30 32V15.5"
+          stroke="url(#leyarGoldGrad)"
+          strokeWidth="2.4"
           strokeLinecap="round"
         />
-        {/* ဘယ်ဘက် အရွက်နှင့် စပါးစေ့ */}
-        <path
-          d="M19 23C13.5 23 10 19.2 10 14C15.2 14 19 17.5 19 23Z"
-          fill="#FFFFFF"
-          fillOpacity="0.95"
+        {/* Wheat Grains */}
+        <ellipse
+          cx="27.3"
+          cy="18.2"
+          rx="1.9"
+          ry="3.1"
+          transform="rotate(-32 27.3 18.2)"
+          fill="#FEF08A"
         />
-        {/* ညာဘက် အရွက်နု */}
-        <path
-          d="M19 18.5C24 18.5 27.5 15.2 27.5 10.5C22.8 10.5 19 13.8 19 18.5Z"
-          fill="#FDE68A"
+        <ellipse
+          cx="32.7"
+          cy="18.2"
+          rx="1.9"
+          ry="3.1"
+          transform="rotate(32 32.7 18.2)"
+          fill="#F59E0B"
         />
-        {/* ထိပ်ဖျား စပါးနှံ အစေ့လေးများ */}
-        <circle cx="19" cy="8.5" r="2" fill="#FBBF24" />
-        <circle cx="15.8" cy="11.2" r="1.5" fill="#FDE68A" />
+        <ellipse
+          cx="27.3"
+          cy="23.5"
+          rx="1.9"
+          ry="3.1"
+          transform="rotate(-32 27.3 23.5)"
+          fill="#FEF08A"
+        />
+        <ellipse
+          cx="32.7"
+          cy="23.5"
+          rx="1.9"
+          ry="3.1"
+          transform="rotate(32 32.7 23.5)"
+          fill="#F59E0B"
+        />
+        <circle cx="30" cy="13.2" r="2" fill="#FDE047" />
 
         <defs>
-          <linearGradient id="leyarSun" x1="22" y1="7" x2="32" y2="17" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#FDE047" />
-            <stop offset="1" stopColor="#F59E0B" />
+          <linearGradient id="leyarBgGlow" x1="8" y1="6" x2="40" y2="42" gradientUnits="userSpaceOnUse">
+            <stop stopColor="#064E3B" stopOpacity="0.85" />
+            <stop offset="1" stopColor="#022C22" stopOpacity="0.95" />
           </linearGradient>
-          <linearGradient id="leyarField" x1="4" y1="23" x2="36" y2="35" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#A7F3D0" stopOpacity="0.45" />
-            <stop offset="1" stopColor="#047857" stopOpacity="0.7" />
+          <linearGradient id="leyarGoldGrad" x1="12" y1="5" x2="38" y2="43" gradientUnits="userSpaceOnUse">
+            <stop stopColor="#FEF08A" />
+            <stop offset="0.5" stopColor="#FACC15" />
+            <stop offset="1" stopColor="#D97706" />
           </linearGradient>
         </defs>
       </svg>

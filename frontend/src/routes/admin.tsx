@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, useEffect, useRef } from "react";
 import { useLang } from "@/lib/i18n";
+import { API_BASE } from "../lib/api";
 
 import { useAuth } from "@/lib/auth";
 import {
@@ -36,6 +37,7 @@ import {
   MapPin,
   Hash,
   User,
+  Star,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -101,6 +103,8 @@ type AdminOrder = {
   totalAmount: number;
   status: "pending" | "completed";
   createdAt: string;
+  soldBy?: string;
+  discount?: number;
 };
 
 type AdminUserRecord = {
@@ -113,7 +117,7 @@ type AdminUserRecord = {
 };
 
 function AdminDashboard() {
-const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth();
+  const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth();
 
   const { lang } = useLang();
 
@@ -124,13 +128,17 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
   const [authError, setAuthError] = useState("");
 
   const [settingsSubTab, setSettingsSubTab] = useState<
-    "locations" | "appearance" | "brokers" | "payments"
+    "locations" | "appearance" | "brokers" | "payments" | "discount"
   >("locations");
 
   const [allowedBrokers, setAllowedBrokers] = useState<string[]>(["broker@gmail.com"]);
   const [newBrokerEmail, setNewBrokerEmail] = useState("");
   const [allowedAccountants, setAllowedAccountants] = useState<string[]>([]);
   const [newAccountantEmail, setNewAccountantEmail] = useState("");
+  const [maxStaffDiscountPct, setMaxStaffDiscountPct] = useState<string>("10");
+  const [autoMinAmount, setAutoMinAmount] = useState<string>("500000");
+  const [autoDiscountPct, setAutoDiscountPct] = useState<string>("5");
+
   const [paymentAccounts, setPaymentAccounts] = useState<any[]>([
     {
       id: "KPAY",
@@ -194,9 +202,8 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
   const [bgFile, setBgFile] = useState<File | null>(null);
   const [logoFile, setLogoFile] = useState<File | null>(null);
 
-    useEffect(() => {
-    const apiBase = "https://" + "leyar-market-api" + "." + "onrender" + "." + "com";
-    fetch(`${apiBase}/api/shop-info?t=${Date.now()}`, { cache: "no-store" })
+  useEffect(() => {
+    fetch(`${API_BASE}/api/shop-info?t=${Date.now()}`, { cache: "no-store" })
       .then((r) => r.json())
       .then((d) => {
         const bg = d.loginBg || "/crop/seasame-black.jpg";
@@ -216,12 +223,20 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
         if (Array.isArray(d.paymentAccounts) && d.paymentAccounts.length > 0) {
           setPaymentAccounts(d.paymentAccounts);
         }
+        if (d.maxStaffDiscountPct !== undefined) {
+          setMaxStaffDiscountPct(String(d.maxStaffDiscountPct));
+        }
+        if (d.autoMinAmount !== undefined) {
+          setAutoMinAmount(String(d.autoMinAmount));
+        }
+        if (d.autoDiscountPct !== undefined) {
+          setAutoDiscountPct(String(d.autoDiscountPct));
+        }
       })
       .catch(() => {
         setLoginBg((prev) => prev || "/crop/seasame-black.jpg");
       });
   }, []);
-
 
   const handleSaveLoginTheme = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -234,7 +249,10 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
       if (bgFile) {
         const fd = new FormData();
         fd.append("image", bgFile);
-        const up = await fetch("https://leyar-market-api.onrender.com/api/upload", { method: "POST", body: fd });
+        const up = await fetch("https://leyar-market-api.onrender.com/api/upload", {
+          method: "POST",
+          body: fd,
+        });
         const d = await up.json();
         if (up.ok && d.success) finalBg = d.imagePath;
       }
@@ -242,7 +260,10 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
       if (logoFile) {
         const fd = new FormData();
         fd.append("image", logoFile);
-        const up = await fetch("https://leyar-market-api.onrender.com/api/upload", { method: "POST", body: fd });
+        const up = await fetch("https://leyar-market-api.onrender.com/api/upload", {
+          method: "POST",
+          body: fd,
+        });
         const d = await up.json();
         if (up.ok && d.success) finalLogo = d.imagePath;
       }
@@ -277,6 +298,7 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
     | "daily-report"
     | "users"
     | "settings"
+    | "feedback"
   >("prices");
 
   const [reportDate, setReportDate] = useState<string>(() => {
@@ -302,6 +324,8 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
   const [productPrices, setProductPrices] = useState<Record<number, string>>({});
   const [productStock, setProductStock] = useState<Record<number, boolean>>({});
   const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const [brokerReviews, setBrokerReviews] = useState<any[]>([]);
+
   type BranchItem = {
     id: string;
     cityMy: string;
@@ -424,42 +448,83 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
     setLoading(false);
   };
 
+  const [loading, setLoading] = useState(false);
+  const [msg, setMsg] = useState("");
   const handleUploadQrImage = async (payId: string, file?: File) => {
     if (!file) return;
     setLoading(true);
+    setMsg("");
     try {
-      const formData = new FormData();
-      formData.append("image", file);
-      const upRes = await fetch("https://leyar-market-api.onrender.com/api/upload", { method: "POST", body: formData });
-      const upData = await upRes.json();
-      if (upRes.ok && upData.success && upData.imagePath) {
-        const nextAccounts = paymentAccounts.map((p) =>
-          p.id === payId ? { ...p, qrImage: upData.imagePath } : p,
-        );
-        setPaymentAccounts(nextAccounts);
-        await fetch("https://leyar-market-api.onrender.com/api/shop-info/update", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ paymentAccounts: nextAccounts, password: adminPassword }),
-        });
+      const compressedBase64: string = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            const maxSize = 320;
+            let width = img.width;
+            let height = img.height;
+            if (width > height && width > maxSize) {
+              height = Math.round((height * maxSize) / width);
+              width = maxSize;
+            } else if (height > maxSize) {
+              width = Math.round((width * maxSize) / height);
+              height = maxSize;
+            }
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx?.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL("image/jpeg", 0.8));
+          };
+          img.onerror = () => reject(new Error("ပုံဖတ်၍ မရပါ"));
+          img.src = String(e.target?.result || "");
+        };
+        reader.onerror = () => reject(new Error("ဖိုင်ဖတ်၍ မရပါ"));
+        reader.readAsDataURL(file);
+      });
+
+      const nextAccounts = paymentAccounts.map((p) =>
+        p.id === payId ? { ...p, qrImage: compressedBase64 } : p,
+      );
+      setPaymentAccounts(nextAccounts);
+
+      const res = await fetch(`${API_BASE}/api/shop-info/update`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ paymentAccounts: nextAccounts, password: adminPassword }),
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (res.ok && data.success !== false) {
         setMsg(`✅ ${payId} QR Code ပုံ သိမ်းဆည်းပြီးပါပြီ`);
+      } else {
+        setMsg(`❌ ${data.message || `Error (${res.status}): သိမ်းဆည်း၍ မရပါ`}`);
       }
-    } catch {}
+    } catch {
+      setMsg("❌ Server နှင့် ချိတ်ဆက်၍ မရပါ");
+    }
     setLoading(false);
   };
 
   const handleSavePaymentAccounts = async () => {
     setLoading(true);
+    setMsg("");
     try {
-      const res = await fetch("https://leyar-market-api.onrender.com/api/shop-info/update", {
+      const res = await fetch(`${API_BASE}/api/shop-info/update`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ paymentAccounts, password: adminPassword }),
       });
-      if (res.ok) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success !== false) {
         setMsg("✅ ငွေပေးချေမှု အကောင့်အချက်အလက်များ သိမ်းဆည်းပြီးပါပြီ");
+      } else {
+        setMsg(`❌ ${data.message || `Error (${res.status}): သိမ်းဆည်း၍ မရပါ`}`);
       }
-    } catch {}
+    } catch {
+      setMsg("❌ Server နှင့် ချိတ်ဆက်၍ မရပါ (Internet သို့မဟုတ် Server စစ်ဆေးပါ)");
+    }
     setLoading(false);
   };
 
@@ -479,22 +544,17 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
         hoursEn: branch.hoursEn.trim(),
         mapQuery: branch.mapQuery.trim(),
       }));
-
       const invalidBranch = normalizedBranches.find(
-        (branch) =>
-          !branch.cityMy ||
-          !branch.addressMy ||
-          !branch.phone ||
-          !branch.hoursMy ||
-          !branch.mapQuery,
+        (branch) => !branch.cityMy || !branch.addressMy || !branch.phone || !branch.hoursMy,
       );
+
       if (invalidBranch) {
         setMsg("❌ မြို့အမည်၊ လိပ်စာ၊ ဖုန်းနံပါတ်၊ ဖွင့်ချိန်နှင့် Google Map နေရာ ဖြည့်ပါ");
         setLoading(false);
         return;
       }
 
-      const res = await fetch("https://leyar-market-api.onrender.com/api/shop-info/update", {
+      const res = await fetch(`${API_BASE}/api/shop-info/update`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ branches: normalizedBranches, password: adminPassword }),
@@ -520,14 +580,14 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
       ...prev,
       {
         id: "branch-" + Date.now(),
-        cityMy: "ဆိုင်ခွဲအသစ်",
-        cityEn: "New Branch",
+        cityMy: "",
+        cityEn: "",
         addressMy: "",
         addressEn: "",
         phone: "09 ",
         hoursMy: "နေ့စဉ် နံနက် ၈:၀၀ မှ ညနေ ၆:၀၀ ထိ",
         hoursEn: "Daily 8:00 AM – 6:00 PM",
-        mapQuery: "Myanmar",
+        mapQuery: "",
       },
     ]);
   };
@@ -539,10 +599,10 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
     editingBranch?.addressMy?.trim() ||
     "Myanmar";
   const editingMapEmbedUrl =
-    "https://www.google.com/maps?q=" + encodeURIComponent(editingMapQuery) + "&z=15&output=embed";
-
-  const [loading, setLoading] = useState(false);
-  const [msg, setMsg] = useState("");
+    "https://" +
+    "https://google.com" +
+    encodeURIComponent(editingMapQuery) +
+    "&t=&z=15&ie=UTF8&iwloc=&output=embed";
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -555,7 +615,7 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
 
     setLoading(true);
     try {
-      const res = await fetch("https://leyar-market-api.onrender.com/api/admin/login", {
+      const res = await fetch(`${API_BASE}/api/admin/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -604,7 +664,11 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
   };
 
   const fetchProducts = async () => {
-    const res = await fetch("https://leyar-market-api.onrender.com/api/products");
+    const apiBase =
+      window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
+        ? "http://localhost:5000"
+        : "https://leyar-market-api.onrender.com";
+    const res = await fetch(`${apiBase}/api/products`);
     const data = await res.json();
     setProducts(data);
     const priceMap: Record<number, string> = {};
@@ -618,7 +682,7 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
   };
 
   const fetchOrders = async (pass = adminPassword) => {
-    const res = await fetch("https://leyar-market-api.onrender.com/api/orders/list", {
+    const res = await fetch(`${API_BASE}/api/orders/list`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ password: pass }),
@@ -630,7 +694,11 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
   };
 
   const fetchUsers = async (pass = adminPassword) => {
-    const res = await fetch("https://leyar-market-api.onrender.com/api/admin/users/list", {
+    const apiBase =
+      window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
+        ? "http://localhost:5000"
+        : "https://leyar-market-api.onrender.com";
+    const res = await fetch(`${apiBase}/api/admin/users/list`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ password: pass }),
@@ -659,6 +727,47 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
         await fetchUsers();
       } else {
         setMsg("❌ ခွင့်ပြုချက် မရှိပါ။");
+      }
+    } catch {
+      setMsg("⚠️ Backend Server ချိတ်ဆက်မှု ပြတ်တောက်နေပါသည်။");
+    }
+    setLoading(false);
+  };
+
+  const [resetTargetUser, setResetTargetUser] = useState<AdminUserRecord | null>(null);
+  const [resetNewPass, setResetNewPass] = useState("");
+
+  const handleAdminResetUserPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetTargetUser) return;
+    if (resetNewPass.trim().length < 6) {
+      setMsg("❌ လုံခြုံရေးအတွက် Password အနည်းဆုံး ၆ လုံး ထည့်သွင်းပါ။");
+      return;
+    }
+    setLoading(true);
+    setMsg("");
+    try {
+      const apiBase =
+        window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
+          ? "http://localhost:5000"
+          : "https://leyar-market-api.onrender.com";
+
+      const res = await fetch(`${apiBase}/api/admin/users/reset-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: resetTargetUser.id,
+          newPassword: resetNewPass.trim(),
+          password: adminPassword,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setMsg(`🔑 "${resetTargetUser.fullName}" အတွက် Password အသစ် ပြောင်းလဲပြီးပါပြီ!`);
+        setResetTargetUser(null);
+        setResetNewPass("");
+      } else {
+        setMsg(`❌ ${data.message || "Password ပြောင်းလဲ၍ မရပါ။"}`);
       }
     } catch {
       setMsg("⚠️ Backend Server ချိတ်ဆက်မှု ပြတ်တောက်နေပါသည်။");
@@ -765,7 +874,10 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
       if (listingImageFile) {
         const fd = new FormData();
         fd.append("image", listingImageFile);
-        const upRes = await fetch("https://leyar-market-api.onrender.com/api/upload", { method: "POST", body: fd });
+        const upRes = await fetch("https://leyar-market-api.onrender.com/api/upload", {
+          method: "POST",
+          body: fd,
+        });
         const upData = await upRes.json();
         if (
           !upRes.ok ||
@@ -858,7 +970,16 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
     unitMy: "",
     unitEn: "",
     imagePath: "",
+    barcode: "",
+    stock: "50",
+    description: "",
+    usageGuide: "",
   });
+
+  // Excel / CSV Bulk Upload အတွက် State များ
+  const [bulkItems, setBulkItems] = useState<any[]>([]);
+  const [bulkModalOpen, setBulkModalOpen] = useState(false);
+
   const [newListing, setNewListing] = useState({
     titleMy: "",
     titleEn: "",
@@ -884,20 +1005,28 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
       if (imageFile) {
         const formData = new FormData();
         formData.append("image", imageFile);
-        const upRes = await fetch("https://leyar-market-api.onrender.com/api/upload", { method: "POST", body: formData });
+        const upRes = await fetch("https://leyar-market-api.onrender.com/api/upload", {
+          method: "POST",
+          body: formData,
+        });
         const upData = await upRes.json();
         if (upRes.ok && upData.success) {
           uploadedPath = upData.imagePath;
         }
       }
 
-      const res = await fetch("https://leyar-market-api.onrender.com/api/products/add", {
+      const apiBase =
+        window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
+          ? "http://localhost:5000"
+          : "https://leyar-market-api.onrender.com";
+
+      const res = await fetch(`${apiBase}/api/products/add`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...newProd, imagePath: uploadedPath, password: adminPassword }),
       });
       if (res.ok) {
-        setMsg("✅ ပစ္စည်းအသစ်နှင့် ပုံကို အောင်မြင်စွာ သိမ်းပြီးပါပြီ!");
+        setMsg("✅ ပစ္စည်းအသစ်နှင့် အသေးစိတ်အညွှန်းကို အောင်မြင်စွာ သိမ်းပြီးပါပြီ!");
         setNewProd({
           nameMy: "",
           nameEn: "",
@@ -906,11 +1035,193 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
           unitMy: "",
           unitEn: "",
           imagePath: "",
+          barcode: "",
+          stock: "50",
+          description: "",
+          usageGuide: "",
         });
         setImageFile(null);
         await fetchProducts();
       } else {
         setMsg("❌ ပစ္စည်းအသစ် ထည့်သွင်း၍ မရပါ။");
+      }
+    } catch {
+      setMsg("⚠️ Backend Server ချိတ်ဆက်မှု ပြတ်တောက်နေပါသည်။");
+    }
+    setLoading(false);
+  };
+
+  // 1. နမူနာ Excel/CSV Template ဒေါင်းလုဒ်ဆွဲရန်
+  const handleDownloadCSVTemplate = () => {
+    const headers = [
+      "nameMy",
+      "nameEn",
+      "category",
+      "price",
+      "stock",
+      "unitMy",
+      "unitEn",
+      "barcode",
+      "description",
+      "usageGuide",
+    ];
+    const sampleRows = [
+      [
+        "ဆိုက်ပါမီသရင် ၁၀% (၅၀၀ စီစီ)",
+        "Cypermethrin 10% 500cc",
+        "insecticide",
+        "18500",
+        "50",
+        "ဘူး",
+        "bottle",
+        "",
+        "ပင်စည်ထိုးပိုးနှင့် ရွက်စားပိုးများကို အမြန်ဆုံး နှိမ်နင်းနိုင်သော ပိုးသတ်ဆေး",
+        "ရေ ၂၀ လီတာပုံး တစ်ပုံးလျှင် ဆေး ၃၀-၄၀ စီစီ နှုန်းဖြင့် ဖျန်းပါ",
+      ],
+      [
+        "ယူရီးယား ပုလဲမြေဩဇာ (၅၀ ကီလို)",
+        "Urea 46% 50kg",
+        "fertilizer",
+        "115000",
+        "100",
+        "အိတ်",
+        "bag",
+        "8850001001",
+        "နိုက်ထရိုဂျင် (46%) အပြည့်အဝ ပါဝင်သော ပုလဲဓာတ်မြေဩဇာ",
+        "တစ်ဧကလျှင် ၁ အိတ်မှ ၁.၅ အိတ်နှုန်း ကြဲပက်အသုံးပြုပါ",
+      ],
+    ];
+
+    const csvContent =
+      "\uFEFF" +
+      [headers.join(","), ...sampleRows.map((r) => r.map((v) => `"${v}"`).join(","))].join("\n");
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", "leyar_market_products_template.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+  // 2. Excel (CSV) ဖိုင် ရွေးချယ်ဖတ်ရှုရန် (Header မည်သို့ပင်ရှိစေကာမူ အမြဲဖတ်နိုင်ရန် ပြင်ဆင်ပြီး)
+  const handleCSVFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const text = String(event.target?.result || "");
+      const lines = text
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter((line) => line !== "");
+
+      if (lines.length === 0) {
+        setMsg("❌ CSV ဖိုင်ထဲတွင် စာသား မပါဝင်ပါ။");
+        return;
+      }
+
+      const parseCSVLine = (line: string) => {
+        const result: string[] = [];
+        let cur = "";
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            inQuotes = !inQuotes;
+          } else if (ch === "," && !inQuotes) {
+            result.push(cur.trim());
+            cur = "";
+          } else {
+            cur += ch;
+          }
+        }
+        result.push(cur.trim());
+        return result;
+      };
+
+      const firstCols = parseCSVLine(lines[0] || "").map((h) => h.replace(/^\uFEFF/, "").trim());
+
+      // ပထမစာကြောင်းသည် Header ဟုတ်/မဟုတ် စစ်ဆေးခြင်း
+      const isHeader =
+        firstCols[0]?.toLowerCase().includes("name") || firstCols[2]?.toLowerCase().includes("cat");
+
+      const dataLines = isHeader ? lines.slice(1) : lines;
+      const headers = isHeader
+        ? firstCols
+        : [
+            "nameMy",
+            "nameEn",
+            "category",
+            "price",
+            "stock",
+            "unitMy",
+            "unitEn",
+            "barcode",
+            "description",
+            "usageGuide",
+          ];
+
+      const parsed = dataLines
+        .map((line) => {
+          const cols = parseCSVLine(line);
+          const obj: any = {};
+          headers.forEach((h, idx) => {
+            const key = h.trim();
+            if (key) obj[key] = cols[idx] || "";
+          });
+          // Fallback: Column Index အတိုင်း တိုက်ရိုက် ဖြည့်သွင်းခြင်း
+          if (!obj.nameMy && cols[0]) obj.nameMy = cols[0];
+          if (!obj.nameEn && cols[1]) obj.nameEn = cols[1];
+          if (!obj.category && cols[2]) obj.category = cols[2];
+          if (!obj.price && cols[3]) obj.price = cols[3];
+          if (!obj.stock && cols[4]) obj.stock = cols[4];
+          if (!obj.unitMy && cols[5]) obj.unitMy = cols[5];
+          if (!obj.unitEn && cols[6]) obj.unitEn = cols[6];
+          if (!obj.barcode && cols[7]) obj.barcode = cols[7];
+          if (!obj.description && cols[8]) obj.description = cols[8];
+          if (!obj.usageGuide && cols[9]) obj.usageGuide = cols[9];
+          return obj;
+        })
+        .filter((item) => String(item.nameMy || item.name || "").trim() !== "");
+
+      if (parsed.length === 0) {
+        setMsg("❌ ပစ္စည်းအမည် ပါဝင်သော လိုင်း မတွေ့ရှိပါ။");
+        return;
+      }
+
+      setBulkItems(parsed);
+      setBulkModalOpen(true);
+    };
+    reader.readAsText(file, "UTF-8");
+    e.target.value = "";
+  };
+
+  // 3. ပစ္စည်း ၁၀၀-၂၀၀ ကို Backend သို့ တစ်ပြိုင်နက် ပို့ရန်
+  const handleConfirmBulkUpload = async () => {
+    if (bulkItems.length === 0) return;
+    setLoading(true);
+    try {
+      const apiBase =
+        window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
+          ? "http://localhost:5000"
+          : "https://leyar-market-api.onrender.com";
+
+      const res = await fetch(`${apiBase}/api/products/bulk-upload`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: bulkItems, password: adminPassword }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setMsg(`✅ ${data.message}`);
+        setBulkItems([]);
+        setBulkModalOpen(false);
+        await fetchProducts();
+      } else {
+        setMsg(`❌ ${data.message || "အစုလိုက် တင်သွင်း၍ မရပါ။"}`);
       }
     } catch {
       setMsg("⚠️ Backend Server ချိတ်ဆက်မှု ပြတ်တောက်နေပါသည်။");
@@ -1241,18 +1552,13 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
   const pendingOrdersCount = orders.filter((o) => o.status !== "completed").length;
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-10">
+    <main className=" mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="font-display text-2xl font-bold sm:text-3xl">
               {lang === "my" ? "Admin စီမံခန့်ခွဲမှု စာမျက်နှာ" : "Admin Management Dashboard"}
             </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {lang === "my"
-                ? "သီးနှံပေါက်ဈေး၊ Listings၊ ဆေး/ကိရိယာ Products နှင့် အော်ဒါများကို စီမံနိုင်ပါသည်။"
-                : "Manage daily crop prices, market listings, agri-products, and orders."}
-            </p>
           </div>
 
           <Button variant="outline" size="sm" onClick={handleLogout}>
@@ -1378,6 +1684,27 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
             <SlidersHorizontal className="mr-1.5 size-4" />
             Settings
           </Button>
+
+          <Button
+            variant={tab === "feedback" ? "default" : "outline"}
+            size="sm"
+            onClick={() => {
+              setTab("feedback");
+              setMsg("");
+              fetchOrders();
+              fetch(`${API_BASE}/api/broker-reviews`)
+                .then((r) => r.json())
+                .then((d) => {
+                  if (Array.isArray(d)) setBrokerReviews(d);
+                })
+                .catch(() => {});
+            }}
+          >
+            <Star className="mr-1.5 size-4 text-amber-500" />
+            {lang === "my"
+              ? `သုံးသပ်ချက်များ (${orders.filter((o: any) => o.feedback).length + brokerReviews.length})`
+              : `Feedback (${orders.filter((o: any) => o.feedback).length + brokerReviews.length})`}
+          </Button>
         </div>
       </div>
 
@@ -1413,6 +1740,154 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
           </span>
         </div>
       )}
+
+      {tab === "feedback" &&
+        (() => {
+          const reviewedOrders = orders.filter((o: any) => o.feedback);
+          const avgRating =
+            reviewedOrders.length > 0
+              ? (
+                  reviewedOrders.reduce(
+                    (sum: number, o: any) => sum + Number(o.feedback?.rating || 5),
+                    0,
+                  ) / reviewedOrders.length
+                ).toFixed(1)
+              : "0.0";
+
+          return (
+            <section className="space-y-5">
+              {/* Summary Header Card */}
+              <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-amber-500/30 bg-amber-500/10 p-6">
+                <div>
+                  <h2 className="text-xl font-extrabold text-foreground">
+                    {lang === "my"
+                      ? "ဝယ်သူများ၏ စိတ်ကျေနပ်မှုနှင့် သုံးသပ်ချက်များ (Customer Feedback)"
+                      : "Customer Satisfaction & Order Reviews"}
+                  </h2>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {lang === "my"
+                      ? `သုံးသပ်ချက် ပေးထားသော အော်ဒါ စုစုပေါင်း (${reviewedOrders.length}) ခု`
+                      : `Total ${reviewedOrders.length} verified order review(s)`}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-3 rounded-2xl border border-amber-500/30 bg-card px-5 py-3 shadow-sm">
+                  <Star className="size-8 fill-amber-400 text-amber-400" />
+                  <div>
+                    <p className="font-mono text-2xl font-black text-amber-500">
+                      {avgRating} / 5.0
+                    </p>
+                    <p className="text-[11px] font-bold text-muted-foreground">
+                      {lang === "my" ? "ပျမ်းမျှ စိတ်ကျေနပ်မှု" : "Average Rating"}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Feedback List */}
+              {reviewedOrders.length === 0 ? (
+                <div className="rounded-3xl border border-dashed p-12 text-center text-sm text-muted-foreground">
+                  {lang === "my"
+                    ? "ဝယ်သူများ ပေးထားသော သုံးသပ်ချက် မရှိသေးပါ။"
+                    : "No customer feedback submitted yet."}
+                </div>
+              ) : (
+                <div className="grid gap-4 md:grid-cols-2">
+                  {reviewedOrders.map((o: any) => (
+                    <article
+                      key={o.id}
+                      className="rounded-2xl border bg-card p-5 shadow-sm transition hover:border-amber-500/40"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="font-bold text-foreground">{o.customerName}</p>
+                          <p className="font-mono text-xs text-muted-foreground">
+                            ORD-{String(o.id).padStart(4, "0")} · {o.phone}
+                          </p>
+                        </div>
+                        <span className="rounded-xl bg-amber-500/15 px-3 py-1 font-mono text-xs font-extrabold text-amber-500">
+                          {"⭐".repeat(o.feedback.rating)} ({o.feedback.rating}/5)
+                        </span>
+                      </div>
+
+                      <p className="mt-3 rounded-xl bg-secondary/40 p-3 text-sm text-foreground">
+                        {o.feedback.comment
+                          ? `"${o.feedback.comment}"`
+                          : lang === "my"
+                            ? "(မှတ်ချက်စာသား မရေးထားပါ — ကြယ်ပွင့်သာ ပေးထားပါသည်)"
+                            : "(Star rating only)"}
+                      </p>
+
+                      <div className="mt-3 flex items-center justify-between text-[11px] text-muted-foreground">
+                        <span>
+                          {lang === "my" ? "မှာယူမှု:" : "Items:"}{" "}
+                          {(o.items || [])
+                            .map((it: any) => `${it.nameMy || it.name} ×${it.qty}`)
+                            .join(", ")}
+                        </span>
+                        <span>
+                          {o.feedback.createdAt
+                            ? new Date(o.feedback.createdAt).toLocaleDateString("en-GB")
+                            : ""}
+                        </span>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+              {/* ပွဲရုံကိုယ်စားလှယ် (Broker) များအပေါ် သုံးသပ်ချက်နှင့် အကြောင်းကြားချက်များ */}
+              <div className="mt-8 space-y-4 border-t pt-6">
+                <h3 className="text-lg font-extrabold text-foreground">
+                  {lang === "my"
+                    ? `ပွဲရုံကိုယ်စားလှယ် (Broker) များအပေါ် သုံးသပ်ချက်များ (${brokerReviews.length})`
+                    : `Broker Ratings & Reports (${brokerReviews.length})`}
+                </h3>
+
+                {brokerReviews.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed p-8 text-center text-xs text-muted-foreground">
+                    {lang === "my"
+                      ? "ပွဲရုံကိုယ်စားလှယ်များအပေါ် သုံးသပ်ချက် မရှိသေးပါ။"
+                      : "No broker reviews submitted yet."}
+                  </div>
+                ) : (
+                  <div className="grid gap-4 md:grid-cols-2">
+                    {brokerReviews.map((br: any) => (
+                      <article
+                        key={br.id}
+                        className={`rounded-2xl border p-5 shadow-sm ${
+                          br.isReport ? "border-amber-500/50 bg-amber-500/10" : "bg-card"
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <p className="font-bold text-foreground">{br.brokerName}</p>
+                              {br.isReport && (
+                                <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-400">
+                                  ⚑ Admin ထံ အကြောင်းကြားထားသည်
+                                </span>
+                              )}
+                            </div>
+                            <p className="font-mono text-xs text-muted-foreground">
+                              {br.brokerPhone} · {br.reviewerName}
+                            </p>
+                          </div>
+                          <span className="rounded-xl bg-amber-500/15 px-3 py-1 font-mono text-xs font-extrabold text-amber-500">
+                            {"⭐".repeat(br.rating)} ({br.rating}/5)
+                          </span>
+                        </div>
+
+                        <p className="mt-3 rounded-xl bg-background/60 p-3 text-sm text-foreground">
+                          {br.comment ? `"${br.comment}"` : "(ကြယ်ပွင့်သာ ပေးထားပါသည်)"}
+                        </p>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </section>
+          );
+        })()}
 
       {tab === "prices" && (
         <section className="space-y-3">
@@ -2001,52 +2476,66 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
         </section>
       )}
       {tab === "add-product" && (
-        <section className="mx-auto max-w-2xl">
+        <section className="mx-auto max-w-3xl">
           <form
             onSubmit={handleAddProduct}
             className="space-y-6 rounded-3xl border border-emerald-500/25 bg-card p-6 shadow-xl shadow-emerald-950/10 sm:p-8"
           >
-            {/* Header */}
-            <div className="border-b border-border/70 pb-5">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-bold tracking-wider text-emerald-600 uppercase dark:text-emerald-400">
-                <svg className="size-3.5" viewBox="0 0 24 24" fill="none">
-                  <path
-                    d="M12 3L20 7.5V16.5L12 21L4 16.5V7.5L12 3Z"
-                    fill="currentColor"
-                    fillOpacity="0.2"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d="M12 12V21M12 12L20 7.5M12 12L4 7.5"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  />
-                </svg>
-                Inventory Management
-              </span>
-              <h2 className="mt-2.5 font-display text-xl font-bold tracking-tight sm:text-2xl">
-                {lang === "my" ? "ဆေး၊ မျိုးစေ့၊ သီးနှံနှင့် ကိရိယာ အသစ်ထည့်ရန်" : "Add New Agri-Supply Product"}
-              </h2>
-            </div>
-
-            <div className="grid gap-5 sm:grid-cols-2">
-              {/* Myanmar Name */}
+            {/* Clean & Balanced Header */}
+            <div className="flex flex-col gap-4 border-b border-border/70 pb-5 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <label className="mb-2.5 flex items-center gap-2 text-xs font-bold text-foreground">
-                  <svg className="size-4 text-emerald-500" viewBox="0 0 24 24" fill="none">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-bold tracking-wider text-emerald-500 uppercase">
+                  <svg className="size-3.5" viewBox="0 0 24 24" fill="none">
                     <path
-                      d="M20.59 13.41L13.42 20.58C12.64 21.36 11.37 21.36 10.59 20.58L2 12V2H12L20.59 10.59C21.37 11.37 21.37 12.63 20.59 13.41Z"
+                      d="M12 3L20 7.5V16.5L12 21L4 16.5V7.5L12 3Z"
                       fill="currentColor"
-                      fillOpacity="0.18"
+                      fillOpacity="0.2"
                       stroke="currentColor"
                       strokeWidth="2"
                       strokeLinejoin="round"
                     />
-                    <circle cx="7" cy="7" r="1.5" fill="currentColor" />
+                    <path
+                      d="M12 12V21M12 12L20 7.5M12 12L4 7.5"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    />
                   </svg>
-                  <span>{lang === "my" ? "ပစ္စည်းအမည်" : "Product Name"}</span>
+                  Inventory Management
+                </span>
+                <h2 className="mt-2 font-display text-lg font-bold tracking-tight text-foreground sm:text-xl">
+                  {lang === "my" ? "ဆေး၊ မျိုးစေ့၊ သီးနှံနှင့် ကိရိယာ အသစ်ထည့်ရန်" : "Add New Agri-Supply Product"}
+                </h2>
+              </div>
+
+              {/* Sleek Excel / CSV Action Pills */}
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleDownloadCSVTemplate}
+                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 text-xs font-bold text-emerald-400 transition hover:bg-emerald-500/20"
+                >
+                  <span>📥 {lang === "my" ? "နမူနာ CSV" : "Template"}</span>
+                </button>
+
+                <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 px-3.5 text-xs font-extrabold text-zinc-950 shadow-md shadow-emerald-500/20 transition hover:brightness-105">
+                  <span>📊 {lang === "my" ? "Excel/CSV အစုလိုက်တင်မည်" : "Bulk CSV Upload"}</span>
+                  <input
+                    type="file"
+                    accept=".csv,.txt,text/csv"
+                    onChange={handleCSVFileSelect}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+            </div>
+
+            {/* 2-Column Structured Inputs with Icons */}
+            <div className="grid gap-5 sm:grid-cols-2">
+              {/* Myanmar Name */}
+              <div>
+                <label className="mb-2 flex items-center gap-2 text-xs font-bold text-foreground">
+                  <span className="size-2 rounded-full bg-emerald-500" />
+                  <span>{lang === "my" ? "ပစ္စည်းအမည် (မြန်မာ)" : "Product Name (MY)"}</span>
                 </label>
                 <div className="relative">
                   <svg
@@ -2064,6 +2553,7 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
                   <input
                     required
                     type="text"
+                    placeholder="ဥပမာ - ဆိုက်ပါမီသရင် ၁၀%"
                     value={newProd.nameMy}
                     onChange={(e) => setNewProd({ ...newProd, nameMy: e.target.value })}
                     className="h-11 w-full rounded-xl border border-emerald-500/35 bg-background pr-3.5 pl-10 text-sm font-medium outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
@@ -2073,23 +2563,8 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
 
               {/* English Name */}
               <div>
-                <label className="mb-2.5 flex items-center gap-2 text-xs font-bold text-foreground">
-                  <svg className="size-4 text-sky-500" viewBox="0 0 24 24" fill="none">
-                    <circle
-                      cx="12"
-                      cy="12"
-                      r="9"
-                      fill="currentColor"
-                      fillOpacity="0.15"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    />
-                    <path
-                      d="M3.5 12H20.5M12 3C14.5 5.5 15.8 8.7 15.8 12C15.8 15.3 14.5 18.5 12 21C9.5 18.5 8.2 15.3 8.2 12C8.2 8.7 9.5 5.5 12 3Z"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                    />
-                  </svg>
+                <label className="mb-2 flex items-center gap-2 text-xs font-bold text-foreground">
+                  <span className="size-2 rounded-full bg-sky-500" />
                   <span>English Name</span>
                 </label>
                 <div className="relative">
@@ -2109,6 +2584,7 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
                   <input
                     required
                     type="text"
+                    placeholder="e.g. Cypermethrin 10%"
                     value={newProd.nameEn}
                     onChange={(e) => setNewProd({ ...newProd, nameEn: e.target.value })}
                     className="h-11 w-full rounded-xl border border-emerald-500/35 bg-background pr-3.5 pl-10 text-sm font-medium outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
@@ -2116,54 +2592,50 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
                 </div>
               </div>
 
-              {/* Category */}
+              {/* Category Group */}
               <div>
-                <label className="mb-2.5 flex items-center gap-2 text-xs font-bold text-foreground">
-                  <svg className="size-4 text-amber-500" viewBox="0 0 24 24" fill="none">
-                    <path
-                      d="M12 3L20 7.5L12 12L4 7.5L12 3Z"
-                      fill="currentColor"
-                      fillOpacity="0.2"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d="M4 12L12 16.5L20 12M4 16.5L12 21L20 16.5"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                  <span>{lang === "my" ? "အမျိုးအစား" : "Category"}</span>
+                <label className="mb-2 flex items-center gap-2 text-xs font-bold text-foreground">
+                  <span className="size-2 rounded-full bg-amber-500" />
+                  <span>{lang === "my" ? "အုပ်စု / အမျိုးအစား (Group)" : "Product Group"}</span>
                 </label>
                 <select
                   value={newProd.category}
                   onChange={(e) => setNewProd({ ...newProd, category: e.target.value })}
                   className="h-11 w-full rounded-xl border border-emerald-500/35 bg-background px-3.5 text-sm font-medium outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 >
-                  <option value="fertilizer">{lang === "my" ? "မြေဩဇာ" : "Fertilizer"}</option>
-                  <option value="seed">{lang === "my" ? "မျိုးစေ့" : "Seed"}</option>
-                  <option value="pesticide">{lang === "my" ? "ပိုးသတ်ဆေး" : "Pesticide"}</option>
-                  <option value="tool">{lang === "my" ? "ကိရိယာ" : "Tool"}</option>
-                  <option value="crop">{lang === "my" ? "သီးနှံ" : "Crop"}</option>
+                  <option value="insecticide">
+                    {lang === "my" ? "ပိုးသတ်ဆေး (Insecticide)" : "Insecticide"}
+                  </option>
+                  <option value="fungicide">
+                    {lang === "my" ? "မှိုသတ်ဆေး (Fungicide)" : "Fungicide"}
+                  </option>
+                  <option value="herbicide">
+                    {lang === "my" ? "ပေါင်းသတ်ဆေး (Herbicide)" : "Herbicide"}
+                  </option>
+                  <option value="foliar">
+                    {lang === "my" ? "အားတိုးဆေး / ရွက်ဖျန်းဆေး" : "Foliar & Growth"}
+                  </option>
+                  <option value="fertilizer">
+                    {lang === "my" ? "ဓာတ်မြေဩဇာ (Fertilizer)" : "Chemical Fertilizer"}
+                  </option>
+                  <option value="organic">
+                    {lang === "my" ? "သဘာဝမြေဩဇာ (Organic)" : "Organic Fertilizer"}
+                  </option>
+                  <option value="seed">{lang === "my" ? "မျိုးစေ့များ (Seed)" : "Seed"}</option>
+                  <option value="tool">
+                    {lang === "my" ? "စိုက်ပျိုးရေးကိရိယာ (Tool)" : "Tool & Sprayer"}
+                  </option>
+                  <option value="crop">
+                    {lang === "my" ? "သီးနှံ / အခြား (Crop/Other)" : "Crop / Other"}
+                  </option>
                 </select>
               </div>
 
               {/* Unit */}
               <div>
-                <label className="mb-2.5 flex items-center gap-2 text-xs font-bold text-foreground">
-                  <svg className="size-4 text-teal-500" viewBox="0 0 24 24" fill="none">
-                    <path
-                      d="M12 3V21M6 7L12 5L18 7M4 13L6 7L8 13C8 14.1 7.1 15 6 15C4.9 15 4 14.1 4 13ZM16 13L18 7L20 13C20 14.1 19.1 15 18 15C16.9 15 16 14.1 16 13Z"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                  <span>{lang === "my" ? "ယူနစ်" : "Unit"}</span>
+                <label className="mb-2 flex items-center gap-2 text-xs font-bold text-foreground">
+                  <span className="size-2 rounded-full bg-teal-500" />
+                  <span>{lang === "my" ? "ယူနစ် (Unit)" : "Unit"}</span>
                 </label>
                 <select
                   required
@@ -2186,25 +2658,48 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
                   ))}
                 </select>
               </div>
+
+              {/* Barcode */}
+              <div>
+                <label className="mb-2 flex items-center justify-between text-xs font-bold text-foreground">
+                  <span className="flex items-center gap-2">
+                    <span className="size-2 rounded-full bg-indigo-500" />
+                    <span>{lang === "my" ? "ဘားကုတ် (Barcode)" : "Barcode"}</span>
+                  </span>
+                  <span className="text-[11px] font-normal text-muted-foreground">
+                    {lang === "my" ? "အလွတ်ထားပါက Auto ထုတ်ပေးမည်" : "Auto if blank"}
+                  </span>
+                </label>
+                <input
+                  type="text"
+                  placeholder="Scan ဖတ်ပါ (သို့) အလွတ်ထားပါ"
+                  value={newProd.barcode}
+                  onChange={(e) => setNewProd({ ...newProd, barcode: e.target.value })}
+                  className="h-11 w-full rounded-xl border border-emerald-500/35 bg-background px-3.5 font-mono text-sm font-medium outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                />
+              </div>
+
+              {/* Stock */}
+              <div>
+                <label className="mb-2 flex items-center gap-2 text-xs font-bold text-foreground">
+                  <span className="size-2 rounded-full bg-rose-500" />
+                  <span>{lang === "my" ? "လက်ကျန်အရေအတွက် (Stock)" : "Initial Stock Qty"}</span>
+                </label>
+                <input
+                  required
+                  type="number"
+                  min="0"
+                  value={newProd.stock}
+                  onChange={(e) => setNewProd({ ...newProd, stock: e.target.value })}
+                  className="h-11 w-full rounded-xl border border-emerald-500/35 bg-background px-3.5 text-sm font-bold outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                />
+              </div>
             </div>
 
-            {/* Price */}
+            {/* Price Card */}
             <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.03] p-4 sm:p-5">
               <label className="mb-3 flex items-center gap-2 text-xs font-bold text-foreground">
-                <svg className="size-4 text-amber-500" viewBox="0 0 24 24" fill="none">
-                  <rect
-                    x="2.5"
-                    y="5.5"
-                    width="19"
-                    height="13"
-                    rx="2.5"
-                    fill="currentColor"
-                    fillOpacity="0.18"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  />
-                  <circle cx="12" cy="12" r="2.5" fill="currentColor" />
-                </svg>
+                <span className="size-2 rounded-full bg-amber-400" />
                 <span>
                   {lang === "my"
                     ? "ဈေးနှုန်း (ကျပ်) — အမြန်ရွေးရန် သို့မဟုတ် ရိုက်ထည့်ပါ"
@@ -2222,7 +2717,7 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
                     type="number"
                     value={newProd.price}
                     onChange={(e) => setNewProd({ ...newProd, price: e.target.value })}
-                    className="h-11 w-44 rounded-xl border border-emerald-500/35 bg-background pr-3.5 pl-10 text-base font-bold text-emerald-600 outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:text-emerald-400"
+                    className="h-11 w-44 rounded-xl border border-emerald-500/35 bg-background pr-3.5 pl-10 text-base font-bold text-emerald-400 outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                   />
                 </div>
 
@@ -2243,31 +2738,41 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
               </div>
             </div>
 
+            {/* Description & Usage Guide */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-2 flex items-center gap-1.5 text-xs font-bold text-foreground">
+                  <span>
+                    📝 {lang === "my" ? "ပစ္စည်းအကြောင်း အသေးစိတ် (Description)" : "Description"}
+                  </span>
+                </label>
+                <textarea
+                  rows={3}
+                  placeholder="ပါဝင်ပစ္စည်း၊ အာနိသင်နှင့် ကာကွယ်နှိမ်နင်းနိုင်သော ပိုး/ရောဂါများ..."
+                  value={newProd.description}
+                  onChange={(e) => setNewProd({ ...newProd, description: e.target.value })}
+                  className="w-full rounded-xl border border-emerald-500/35 bg-background p-3 text-xs leading-relaxed font-medium outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                />
+              </div>
+
+              <div>
+                <label className="mb-2 flex items-center gap-1.5 text-xs font-bold text-foreground">
+                  <span>📋 {lang === "my" ? "အသုံးပြုပုံ အညွှန်း (Usage Guide)" : "Usage Guide"}</span>
+                </label>
+                <textarea
+                  rows={3}
+                  placeholder="ရေ ၂၀ လီတာပုံး တစ်ပုံးလျှင် ဆေးစီစီ/ဂရမ် မည်မျှဖျော်ဖျန်းရမည်..."
+                  value={newProd.usageGuide}
+                  onChange={(e) => setNewProd({ ...newProd, usageGuide: e.target.value })}
+                  className="w-full rounded-xl border border-emerald-500/35 bg-background p-3 text-xs leading-relaxed font-medium outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                />
+              </div>
+            </div>
+
             {/* Product Image */}
             <div className="rounded-2xl border border-dashed border-emerald-500/40 bg-emerald-500/[0.03] p-4">
               <label className="mb-2.5 flex items-center gap-2 text-xs font-bold text-foreground">
-                <svg className="size-4 text-emerald-500" viewBox="0 0 24 24" fill="none">
-                  <rect
-                    x="3"
-                    y="4"
-                    width="18"
-                    height="16"
-                    rx="3"
-                    fill="currentColor"
-                    fillOpacity="0.15"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  />
-                  <circle cx="8.5" cy="9.5" r="1.5" fill="currentColor" />
-                  <path
-                    d="M4 17L9.5 12L13.5 15.5L16.5 13L20 17"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                <span>{lang === "my" ? "ပစ္စည်းပုံ ရွေးချယ်ရန်" : "Select Product Image"}</span>
+                <span>🖼️ {lang === "my" ? "ပစ္စည်းပုံ ရွေးချယ်ရန်" : "Select Product Image"}</span>
               </label>
 
               <div className="flex flex-wrap items-center gap-4">
@@ -2294,22 +2799,13 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
                 disabled={loading}
                 className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 px-8 text-sm font-extrabold text-zinc-950 shadow-lg shadow-emerald-500/25 transition-all hover:brightness-105 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
               >
-                <svg className="size-4" viewBox="0 0 24 24" fill="none">
-                  <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2.2" />
-                  <path
-                    d="M12 8V16M8 12H16"
-                    stroke="currentColor"
-                    strokeWidth="2.4"
-                    strokeLinecap="round"
-                  />
-                </svg>
                 <span>
                   {loading
                     ? lang === "my"
                       ? "သိမ်းဆည်းနေပါသည်..."
                       : "Saving..."
                     : lang === "my"
-                      ? "ပစ္စည်းအသစ် သိမ်းမည်"
+                      ? "➕ ပစ္စည်းအသစ် သိမ်းမည်"
                       : "Save New Product"}
                 </span>
               </button>
@@ -2529,6 +3025,9 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
               o.customerName.toLowerCase().includes(q) ||
               o.phone.toLowerCase().includes(q) ||
               `ord-${String(o.id).padStart(4, "0")}`.includes(q) ||
+              String(o.soldBy || "")
+                .toLowerCase()
+                .includes(q) ||
               (o.items || []).some((it: any) =>
                 String(it.nameMy || it.name || it.nameEn || "")
                   .toLowerCase()
@@ -2541,14 +3040,51 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
           const validOrders = dailyOrders.filter((o) => o.paymentStatus !== "rejected");
           const rejectedCount = dailyOrders.length - validOrders.length;
 
-          // ၃။ အတည်ပြုပြီး (Valid) အော်ဒါများမှသာ ငွေစာရင်း စုစုပေါင်း တွက်ချက်ခြင်း
+          // ၃။ ငွေသား (Cash) / Mobile Pay / အကြွေး (Credit) ခွဲခြမ်းတွက်ချက်ခြင်း
           const totalRevenue = validOrders.reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
-          const verifiedRevenue = validOrders
-            .filter((o) => o.paymentStatus === "verified" || o.orderChannel === "POS")
-            .reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
-          const pendingRevenue = totalRevenue - verifiedRevenue;
 
-          // ၄။ ပစ္စည်းကုဒ် (ProductCode / it.id) ဖြင့် တိတိကျကျ ပေါင်းစည်းခြင်း
+          const isOrderPaid = (o: any) =>
+            o.paymentStatus === "verified" ||
+            (o.orderChannel === "POS" &&
+              o.paymentMethod !== "CREDIT" &&
+              o.paymentStatus !== "credit_unpaid");
+
+          const cashRevenue = validOrders
+            .filter(
+              (o) => isOrderPaid(o) && String(o.paymentMethod || "CASH").toUpperCase() === "CASH",
+            )
+            .reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
+
+          const digitalRevenue = validOrders
+            .filter(
+              (o) =>
+                isOrderPaid(o) &&
+                ["KPAY", "WAVEPAY", "AYAPAY", "CBPAY"].includes(
+                  String(o.paymentMethod || "").toUpperCase(),
+                ),
+            )
+            .reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
+
+          const creditUnpaidRevenue = validOrders
+            .filter(
+              (o) =>
+                !isOrderPaid(o) &&
+                (String(o.paymentMethod || "").toUpperCase() === "CREDIT" ||
+                  o.paymentStatus === "credit_unpaid"),
+            )
+            .reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
+
+          const pendingOnlineRevenue = Math.max(
+            0,
+            totalRevenue - cashRevenue - digitalRevenue - creditUnpaidRevenue,
+          );
+
+          const totalDiscountGiven = validOrders.reduce(
+            (sum, o) => sum + Number(o.discount || 0),
+            0,
+          );
+
+          // ၄။ ပစ္စည်းကုဒ်အလိုက် ပေါင်းစည်းခြင်း
           const itemSummaryMap: Record<
             string,
             { code: string; name: string; qty: number; amount: number }
@@ -2561,12 +3097,33 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
               if (!itemSummaryMap[itemKey]) {
                 itemSummaryMap[itemKey] = { code: itemKey, name: itemName, qty: 0, amount: 0 };
               }
-              itemSummaryMap[itemKey].name = itemName; // နောက်ဆုံးအမည်အမှန်ကို ပြသရန်
+              itemSummaryMap[itemKey].name = itemName;
               itemSummaryMap[itemKey].qty += Number(it.qty || 0);
               itemSummaryMap[itemKey].amount += Number(it.price || 0) * Number(it.qty || 0);
             });
           });
           const itemSummaryList = Object.values(itemSummaryMap).sort((a, b) => b.amount - a.amount);
+
+          // Admin မှ အကြွေးဆပ်ပြီးကြောင်း အတည်ပြုပေးခြင်း
+          const handleMarkCreditPaid = async (orderId: number) => {
+            try {
+              const res = await fetch("https://leyar-market-api.onrender.com", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ id: orderId, paymentStatus: "verified" }),
+              });
+              if (res.ok) {
+                setMsg(
+                  lang === "my"
+                    ? "✅ အကြွေးငွေ လက်ခံရရှိပြီးကြောင်း မှတ်တမ်းတင်ပြီးပါပြီ"
+                    : "✅ Credit marked as paid!",
+                );
+                fetchOrders();
+              }
+            } catch {
+              setMsg("❌ Server ချိတ်ဆက်မှု မရပါ");
+            }
+          };
 
           return (
             <section className="space-y-6">
@@ -2623,55 +3180,78 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
                   onChange={(e) => setReportSearch(e.target.value)}
                   placeholder={
                     lang === "my"
-                      ? "ဝယ်သူအမည်၊ ဖုန်း၊ ပစ္စည်းအမည် ရှာရန်..."
-                      : "Search customer, phone, item..."
+                      ? "ဝယ်သူ၊ ဖုန်း၊ စာရင်းကိုင်အမည် ရှာရန်..."
+                      : "Search customer, phone, staff..."
                   }
                   className="h-9 w-full rounded-xl border border-emerald-500/35 bg-background px-3.5 text-xs outline-none focus:border-emerald-500 sm:w-64"
                 />
               </div>
 
-              {/* တစ်နေ့စာ အနှစ်ချုပ် ကတ်ပြား ၄ ခု (သိန်းထောင်ချီ ဂဏန်းရှည်များ ဘောင်မကျော်စေရန် ညှိထားသည်) */}
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="rounded-2xl border border-emerald-500/25 bg-card p-4 shadow-sm">
-                  <p className="text-xs font-semibold text-muted-foreground">
-                    {lang === "my" ? "အတည်ပြု ဘောက်ချာ" : "Valid Orders"}
-                  </p>
-                  <p className="mt-2 font-display text-xl font-extrabold tabular-nums text-foreground sm:text-2xl">
-                    {validOrders.length.toLocaleString()}{" "}
-                    <span className="text-xs font-normal text-muted-foreground">ခု</span>
-                  </p>
-                  {rejectedCount > 0 && (
-                    <p className="mt-1 text-[11px] font-semibold text-rose-500">
-                      ({rejectedCount} ခု ပယ်ဖျက်ထားသည်)
-                    </p>
-                  )}
-                </div>
-
+              {/* ငွေသား / Pay / အကြွေး အနှစ်ချုပ် ကတ်ပြားများ (Admin ငွေစာရင်း စစ်ဆေးရန်) */}
+              <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-4 shadow-sm">
                   <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                    {lang === "my" ? "စုစုပေါင်း ရောင်းရငွေ" : "Total Valid Sales"}
+                    {lang === "my" ? "လက်ငင်း ငွေသား (Cash)" : "Cash in Drawer"}
                   </p>
-                  <p className="mt-2 break-all font-display text-lg font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400 sm:text-xl">
-                    {totalRevenue.toLocaleString()} <span className="text-xs font-bold">Ks</span>
+                  <p className="mt-2 font-mono text-2xl font-black tracking-tight tabular-nums sm:text-3xl text-emerald-600 dark:text-emerald-400 sm:text-xl">
+                    {cashRevenue.toLocaleString()} <span className="text-xs font-bold">Ks</span>
+                  </p>
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    {lang === "my" ? "အံဆွဲထဲ ရှိရမည့် ငွေသား" : "Physical cash expected"}
                   </p>
                 </div>
 
                 <div className="rounded-2xl border border-sky-500/30 bg-sky-500/10 p-4 shadow-sm">
                   <p className="text-xs font-bold text-sky-700 dark:text-sky-300">
-                    {lang === "my" ? "ငွေရရှိပြီး (Verified / POS)" : "Verified / Cash Paid"}
+                    {lang === "my" ? "Pay ဝင်ငွေ (KBZ / Wave)" : "Mobile Pay (Verified)"}
                   </p>
-                  <p className="mt-2 break-all font-display text-lg font-extrabold tabular-nums text-sky-600 dark:text-sky-400 sm:text-xl">
-                    {verifiedRevenue.toLocaleString()} <span className="text-xs font-bold">Ks</span>
+                  <p className="mt-2 font-mono text-2xl font-black tracking-tight tabular-nums sm:text-3xl text-sky-600 dark:text-sky-400 sm:text-xl">
+                    {digitalRevenue.toLocaleString()} <span className="text-xs font-bold">Ks</span>
+                  </p>
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    {lang === "my" ? "Pay အကောင့်ထဲ ဝင်ရမည့်ငွေ" : "Digital wallet transfers"}
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 shadow-sm">
+                <div className="rounded-2xl border border-amber-500/35 bg-amber-500/10 p-4 shadow-sm">
                   <p className="text-xs font-bold text-amber-700 dark:text-amber-300">
-                    {lang === "my" ? "ကောက်ခံရန်ကျန် (COD / စစ်ဆေးဆဲ)" : "Pending / COD"}
+                    {lang === "my" ? "အကြွေးကျန်ငွေ (Credit)" : "Credit Unpaid"}
                   </p>
-                  <p className="mt-2 break-all font-display text-lg font-extrabold tabular-nums text-amber-600 dark:text-amber-400 sm:text-xl">
-                    {pendingRevenue.toLocaleString()} <span className="text-xs font-bold">Ks</span>
+                  <p className="mt-2 font-mono text-2xl font-black tracking-tight tabular-nums sm:text-3xl text-amber-600 dark:text-amber-400 sm:text-xl">
+                    {creditUnpaidRevenue.toLocaleString()}{" "}
+                    <span className="text-xs font-bold">Ks</span>
                   </p>
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    {lang === "my" ? "ဖောက်သည်များထံမှ ရရန်ကျန်" : "Owed by customers"}
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+                  <p className="text-xs font-semibold text-muted-foreground">
+                    {lang === "my"
+                      ? `စုစုပေါင်း (${validOrders.length} ခု)`
+                      : `Total Sales (${validOrders.length})`}
+                  </p>
+                  <p className="mt-2 font-mono text-2xl font-black tracking-tight tabular-nums sm:text-3xl text-foreground sm:text-xl">
+                    {totalRevenue.toLocaleString()} <span className="text-xs font-bold">Ks</span>
+                  </p>
+                  <div className="mt-1 flex flex-wrap gap-2 text-[11px]">
+                    {totalDiscountGiven > 0 && (
+                      <span className="font-semibold text-amber-500">
+                        Discount: -{totalDiscountGiven.toLocaleString()} Ks
+                      </span>
+                    )}
+                    {pendingOnlineRevenue > 0 && (
+                      <span className="text-muted-foreground">
+                        COD/Pending: {pendingOnlineRevenue.toLocaleString()} Ks
+                      </span>
+                    )}
+                    {rejectedCount > 0 && (
+                      <span className="font-semibold text-rose-500">
+                        ({rejectedCount} Rejected)
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -2698,7 +3278,7 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
                             </span>
                           </p>
                         </div>
-                        <span className="shrink-0 font-mono font-bold tabular-nums text-foreground">
+                        <span className="shrink-0 font-mono text-sm font-extrabold tabular-nums text-emerald-500 sm:text-base">
                           {item.amount.toLocaleString()} Ks
                         </span>
                       </div>
@@ -2719,7 +3299,7 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
                   <table className="w-full text-left text-sm">
                     <thead className="border-b bg-muted/50 text-xs uppercase text-muted-foreground">
                       <tr>
-                        <th className="px-4 py-3">Slip No</th>
+                        <th className="px-4 py-3">Slip No / Staff</th>
                         <th className="px-4 py-3">{lang === "my" ? "ဝယ်သူ / ဖုန်း" : "Customer"}</th>
                         <th className="px-4 py-3">
                           {lang === "my" ? "ဝယ်ယူသည့်ပစ္စည်းများ" : "Purchased Items"}
@@ -2728,13 +3308,21 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
                         <th className="px-4 py-3 text-right">
                           {lang === "my" ? "ကျသင့်ငွေ" : "Amount"}
                         </th>
-                        <th className="px-4 py-3 text-right">{lang === "my" ? "ပြေစာ" : "Slip"}</th>
+                        <th className="px-4 py-3 text-right">
+                          {lang === "my" ? "လုပ်ဆောင်ချက်" : "Action"}
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y">
                       {dailyOrders.map((o) => {
                         const isRejected = o.paymentStatus === "rejected";
-                        const isPaid = o.paymentStatus === "verified" || o.orderChannel === "POS";
+                        const isCreditUnpaid =
+                          !isRejected &&
+                          (String(o.paymentMethod || "").toUpperCase() === "CREDIT" ||
+                            o.paymentStatus === "credit_unpaid") &&
+                          o.paymentStatus !== "verified";
+                        const isPaid = !isRejected && !isCreditUnpaid && isOrderPaid(o);
+
                         return (
                           <tr
                             key={o.id}
@@ -2742,8 +3330,15 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
                               isRejected ? "opacity-60" : ""
                             }`}
                           >
-                            <td className="px-4 py-3 font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                              ORD-{String(o.id).padStart(4, "0")}
+                            <td className="px-4 py-3">
+                              <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                                ORD-{String(o.id).padStart(4, "0")}
+                              </span>
+                              {o.soldBy && (
+                                <p className="mt-0.5 text-[11px] font-medium text-muted-foreground">
+                                  {lang === "my" ? "ရောင်းသူ:" : "By:"} {o.soldBy}
+                                </p>
+                              )}
                             </td>
 
                             <td className="px-4 py-3">
@@ -2775,7 +3370,11 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
                                 </span>
                                 {isRejected ? (
                                   <span className="inline-flex w-fit items-center rounded-full border border-rose-300 bg-rose-100/80 px-2 py-0.5 text-[10px] font-bold text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-400">
-                                    {lang === "my" ? "ပယ်ဖျက်ပြီး (Rejected)" : "Rejected"}
+                                    {lang === "my" ? "ပယ်ဖျက်ပြီး" : "Rejected"}
+                                  </span>
+                                ) : isCreditUnpaid ? (
+                                  <span className="inline-flex w-fit items-center rounded-full border border-amber-400 bg-amber-500/15 px-2 py-0.5 text-[10px] font-extrabold text-amber-600 dark:text-amber-400">
+                                    {lang === "my" ? "အကြွေးကျန် (Credit)" : "Credit Unpaid"}
                                   </span>
                                 ) : isPaid ? (
                                   <span className="inline-flex w-fit items-center rounded-full border border-emerald-300 bg-emerald-100/80 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-400">
@@ -2790,24 +3389,40 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
                             </td>
 
                             <td
-                              className={`px-4 py-3 text-right font-mono text-sm font-extrabold tabular-nums ${
+                              className={`px-5 py-4 text-right font-mono text-base font-black tabular-nums sm:text-lg ${
                                 isRejected
                                   ? "text-muted-foreground line-through"
                                   : "text-foreground"
                               }`}
                             >
                               {Number(o.totalAmount).toLocaleString()} Ks
+                              {Number(o.discount || 0) > 0 && (
+                                <p className="mt-0.5 text-[11px] font-semibold text-amber-500">
+                                  -{Number(o.discount).toLocaleString()} Ks
+                                </p>
+                              )}
                             </td>
 
                             <td className="px-4 py-3 text-right">
-                              <button
-                                type="button"
-                                onClick={() => handlePrintOrderSlip(o)}
-                                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 text-xs font-bold text-emerald-700 transition-all hover:bg-emerald-500 hover:text-zinc-950 dark:text-emerald-400 dark:hover:text-zinc-950"
-                              >
-                                <Printer className="size-3.5" />
-                                <span>Print</span>
-                              </button>
+                              <div className="flex flex-wrap items-center justify-end gap-1.5">
+                                {isCreditUnpaid && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleMarkCreditPaid(o.id)}
+                                    className="h-8 cursor-pointer rounded-xl bg-amber-500 px-2.5 text-xs font-extrabold text-zinc-950 transition-all hover:bg-amber-400"
+                                  >
+                                    {lang === "my" ? "အကြွေးရပြီး" : "Mark Paid"}
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => handlePrintOrderSlip(o)}
+                                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 text-xs font-bold text-emerald-700 transition-all hover:bg-emerald-500 hover:text-zinc-950 dark:text-emerald-400 dark:hover:text-zinc-950"
+                                >
+                                  <Printer className="size-3.5" />
+                                  <span>Print</span>
+                                </button>
+                              </div>
                             </td>
                           </tr>
                         );
@@ -3224,34 +3839,51 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
                                 <span>{u.address}</span>
                               </div>
                             </td>
-
-                            {/* Delete Action with Duotone Trash SVG */}
+                            {/* Action: Reset Password + Delete */}
                             <td className="px-4 py-3 text-right">
-                              <button
-                                type="button"
-                                disabled={loading}
-                                onClick={() => handleDeleteUser(u)}
-                                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-bold text-rose-700 shadow-2xs transition-all hover:border-rose-600 hover:bg-rose-600 hover:text-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-400 dark:hover:border-rose-500/60 dark:hover:bg-rose-500/20 dark:hover:text-rose-300"
-                              >
-                                <svg className="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none">
-                                  <path
-                                    d="M4 7H20M9 7V4.5C9 4.22386 9.22386 4 9.5 4H14.5C14.7761 4 15 4.22386 15 4.5V7"
-                                    stroke="currentColor"
-                                    strokeWidth="2"
-                                    strokeLinecap="round"
-                                  />
-                                  <path
-                                    d="M6.5 7L7.4 19.2C7.48 20.22 8.33 21 9.35 21H14.65C15.67 21 16.52 20.22 16.6 19.2L17.5 7"
-                                    fill="currentColor"
-                                    fillOpacity="0.2"
-                                    stroke="currentColor"
-                                    strokeWidth="2"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                  />
-                                </svg>
-                                <span>{lang === "my" ? "ဖျက်မည်" : "Delete"}</span>
-                              </button>
+                              <div className="inline-flex items-center justify-end gap-2">
+                                <button
+                                  type="button"
+                                  disabled={loading}
+                                  onClick={() => {
+                                    setResetTargetUser(u);
+                                    setResetNewPass("");
+                                  }}
+                                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 text-xs font-bold text-amber-800 shadow-2xs transition-all hover:border-amber-500 hover:bg-amber-500 hover:text-zinc-950 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400 dark:hover:bg-amber-500/20"
+                                >
+                                  <span>🔑 {lang === "my" ? "Password ပြင်မည်" : "Reset Pass"}</span>
+                                </button>
+
+                                <button
+                                  type="button"
+                                  disabled={loading}
+                                  onClick={() => handleDeleteUser(u)}
+                                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-bold text-rose-700 shadow-2xs transition-all hover:border-rose-600 hover:bg-rose-600 hover:text-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-400 dark:hover:border-rose-500/60 dark:hover:bg-rose-500/20 dark:hover:text-rose-300"
+                                >
+                                  <svg
+                                    className="size-3.5 shrink-0"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                  >
+                                    <path
+                                      d="M4 7H20M9 7V4.5C9 4.22386 9.22386 4 9.5 4H14.5C14.7761 4 15 4.22386 15 4.5V7"
+                                      stroke="currentColor"
+                                      strokeWidth="2"
+                                      strokeLinecap="round"
+                                    />
+                                    <path
+                                      d="M6.5 7L7.4 19.2C7.48 20.22 8.33 21 9.35 21H14.65C15.67 21 16.52 20.22 16.6 19.2L17.5 7"
+                                      fill="currentColor"
+                                      fillOpacity="0.2"
+                                      stroke="currentColor"
+                                      strokeWidth="2"
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                    />
+                                  </svg>
+                                  <span>{lang === "my" ? "ဖျက်မည်" : "Delete"}</span>
+                                </button>
+                              </div>
                             </td>
                           </tr>
                         );
@@ -3260,9 +3892,110 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
                   </table>
                 </div>
               )}
+
+              {/* Admin Reset Password Modal */}
+              {resetTargetUser && (
+                <div
+                  className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+                  onClick={() => setResetTargetUser(null)}
+                >
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className="w-full max-w-md space-y-4 rounded-3xl border border-amber-500/35 bg-card p-6 shadow-2xl"
+                  >
+                    <div className="flex items-center justify-between border-b border-border pb-3">
+                      <h3 className="text-base font-extrabold text-foreground">
+                        🔑 Password အသစ် ပြန်လည်သတ်မှတ်ရန်
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => setResetTargetUser(null)}
+                        className="cursor-pointer rounded-lg bg-muted px-2.5 py-1 text-xs font-bold hover:bg-destructive hover:text-white"
+                      >
+                        ✕
+                      </button>
+                    </div>
+
+                    <div className="rounded-xl bg-muted/50 p-3 text-xs">
+                      <p className="font-bold text-foreground">{resetTargetUser.fullName}</p>
+                      <p className="mt-0.5 font-mono text-muted-foreground">
+                        {resetTargetUser.account}
+                      </p>
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-xs font-bold text-foreground">
+                        Password အသစ် ရိုက်ထည့်ပါ (အနည်းဆုံး ၆ လုံး)
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="ဥပမာ - Meiktila123"
+                        value={resetNewPass}
+                        onChange={(e) => setResetNewPass(e.target.value)}
+                        className="h-11 w-full rounded-xl border border-amber-500/40 bg-background px-3.5 font-mono text-sm font-bold outline-none focus:border-amber-500"
+                      />
+                    </div>
+
+                    <div className="flex justify-end gap-2 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => setResetTargetUser(null)}
+                        className="cursor-pointer rounded-xl border border-border px-4 py-2 text-xs font-bold"
+                      >
+                        မလုပ်တော့ပါ
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (resetNewPass.trim().length < 6) {
+                            alert("လုံခြုံရေးအတွက် Password အနည်းဆုံး ၆ လုံး ထည့်သွင်းပါ");
+                            return;
+                          }
+                          try {
+                            const apiBase =
+                              window.location.hostname === "localhost" ||
+                              window.location.hostname === "127.0.0.1"
+                                ? "http://localhost:5000"
+                                : "https://leyar-market-api.onrender.com";
+
+                            const res = await fetch(`${apiBase}/api/admin/users/reset-password`, {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({
+                                id: resetTargetUser.id,
+                                newPassword: resetNewPass.trim(),
+                                password: adminPassword,
+                              }),
+                            });
+                            const data = await res.json();
+                            if (res.ok && data.success) {
+                              alert(
+                                `✅ "${resetTargetUser.fullName}" အတွက် Password အသစ် ပြောင်းလဲပြီးပါပြီ!`,
+                              );
+                              setMsg(
+                                `🔑 "${resetTargetUser.fullName}" အတွက် Password အသစ် ပြောင်းလဲပြီးပါပြီ!`,
+                              );
+                              setResetTargetUser(null);
+                              setResetNewPass("");
+                            } else {
+                              alert(`❌ ${data.message || "Password ပြောင်းလဲ၍ မရပါ"}`);
+                            }
+                          } catch {
+                            alert("⚠️ Backend Server (node server.js) ပိတ်နေပါသည်");
+                          }
+                        }}
+                        className="cursor-pointer rounded-xl bg-amber-500 px-5 py-2 text-xs font-extrabold text-zinc-950 shadow-md hover:bg-amber-400 active:scale-95"
+                      >
+                        ✅ Password အသစ် သိမ်းမည်
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </section>
           );
         })()}
+
       {tab === "settings" && (
         <section className="space-y-6">
           {/* Sub-Tabs ခလုတ် (၄) ခု သီးသန့်စီ */}
@@ -3422,6 +4155,21 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
                   />
                 </svg>
                 <span>{lang === "my" ? "ငွေပေးချေမှု QR Code များ" : "Payment QR Codes"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSettingsSubTab("discount");
+                  setMsg("");
+                }}
+                className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-bold transition-all ${
+                  settingsSubTab === "discount"
+                    ? "bg-amber-400 text-zinc-950 shadow-md shadow-amber-400/20"
+                    : "border border-border bg-card text-muted-foreground hover:border-amber-400/40 hover:text-foreground"
+                }`}
+              >
+                <SlidersHorizontal className="size-4 shrink-0" />
+                <span>{lang === "my" ? "POS Discount ကန့်သတ်ချက်" : "POS Discount Limit"}</span>
               </button>
             </div>
           </div>
@@ -3750,14 +4498,24 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
                       </div>
 
                       {/* အောက်ပိုင်း - Google Map မြေပုံကြီး သီးသန့် */}
+                      {/* အောက်ပိုင်း - Google Map မြေပုံကြီး သီးသန့် */}
                       {(() => {
-                        const qText = encodeURIComponent(
-                          editingBranch.mapQuery?.trim() || "Meiktila, Myanmar",
-                        );
-                        const mapLink = "https://" + "https://google.com" + qText;
+                        const autoLocation = [
+                          editingBranch.mapQuery?.trim(),
+                          editingBranch.addressEn?.trim() || editingBranch.addressMy?.trim(),
+                          editingBranch.cityEn?.trim() || editingBranch.cityMy?.trim(),
+                          "Myanmar",
+                        ]
+                          .filter(Boolean)
+                          .join(", ");
+
+                        const qText = encodeURIComponent(autoLocation || "Meiktila, Myanmar");
+                        const mapLink =
+                          "https://www." + "google.com" + "/maps/search/?api=1&query=" + qText;
                         const embedSrc =
-                          "https://" +
-                          "https://google.com" +
+                          "https://www." +
+                          "google.com" +
+                          "/maps?q=" +
                           qText +
                           "&t=&z=15&ie=UTF8&iwloc=&output=embed";
 
@@ -4039,6 +4797,152 @@ const { isAdmin, adminPassword, isAuthReady, loginAdmin, logoutAdmin } = useAuth
                     ))
                   )}
                 </div>
+              </div>
+            </div>
+          )}
+          {/* ===================================================================== */}
+          {/* TAB 5: စာရင်းကိုင် အများဆုံး လျှော့ပေးခွင့် သီးသန့် (POS Discount Limit)   */}
+          {/* ===================================================================== */}
+          {/* ===================================================================== */}
+          {/* TAB 5: စာရင်းကိုင် အများဆုံး လျှော့ပေးခွင့် နှင့် Auto-Discount သတ်မှတ်ချက်   */}
+          {/* ===================================================================== */}
+          {settingsSubTab === "discount" && (
+            <div className="space-y-6 rounded-3xl border border-amber-500/25 bg-card p-6 shadow-xl sm:p-8">
+              <div className="border-b pb-4">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-[11px] font-bold tracking-wider text-amber-500 uppercase">
+                  <SlidersHorizontal className="size-3.5" />
+                  POS DISCOUNT SETTINGS
+                </span>
+                <h2 className="mt-2 text-xl font-bold">
+                  {lang === "my"
+                    ? "POS လျှော့ဈေး (Discount) ကန့်သတ်ချက်နှင့် အလိုအလျောက် နှုန်းထားများ"
+                    : "POS Discount Limit & Auto-Discount Rules"}
+                </h2>
+              </div>
+
+              {/* ၁။ စာရင်းကိုင် အများဆုံး လျှော့ပေးခွင့် (%) */}
+              <div className="space-y-2">
+                <label className="text-sm font-bold text-foreground">
+                  {lang === "my"
+                    ? "၁။ စာရင်းကိုင် အများဆုံး လျှော့ပေးခွင့် (Max Staff Discount %)"
+                    : "1. Maximum Staff POS Discount Limit (%)"}
+                </label>
+                <div className="relative flex w-full items-center sm:w-48">
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    value={maxStaffDiscountPct}
+                    onChange={(e) => setMaxStaffDiscountPct(e.target.value)}
+                    className="h-12 w-full rounded-xl border border-amber-500/40 bg-background pr-10 pl-4 font-mono text-lg font-extrabold text-amber-500 outline-none focus:border-amber-500"
+                  />
+                  <span className="pointer-events-none absolute right-4 text-sm font-black text-muted-foreground">
+                    %
+                  </span>
+                </div>
+              </div>
+
+              {/* ၂။ ဝယ်ယူမှု ပမာဏအလိုက် အလိုအလျောက် လျှော့ဈေး သတ်မှတ်ချက် */}
+              <div className="space-y-3 border-t pt-5">
+                <div>
+                  <h3 className="text-sm font-bold text-foreground">
+                    {lang === "my"
+                      ? "၂။ ဘယ်လောက်ဝယ်ရင် ဘယ်နှစ် (%) လျှော့ပေးမည်နည်း (Auto-Discount)"
+                      : "2. Auto-Discount Minimum Purchase & Percentage"}
+                  </h3>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {lang === "my"
+                      ? "POS တွင် Auto: ON ခလုတ် ဖွင့်ထားပါက သတ်မှတ်ပမာဏနှင့်အထက် ဝယ်ယူလျှင် အလိုအလျောက် တွက်ချက်လျှော့ပေးပါမည်။"
+                      : "When Auto: ON is toggled in POS, purchases at or above this amount receive this discount."}
+                  </p>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-muted-foreground">
+                      {lang === "my" ? "အနည်းဆုံး ဝယ်ယူရမည့် ပမာဏ (ကျပ်)" : "Minimum Purchase Amount (MMK)"}
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="10000"
+                      placeholder="500000"
+                      value={autoMinAmount}
+                      onChange={(e) => setAutoMinAmount(e.target.value)}
+                      className="h-12 w-full rounded-xl border border-amber-500/40 bg-background px-4 font-mono text-base font-extrabold text-foreground outline-none focus:border-amber-500"
+                    />
+                    <p className="text-xs font-extrabold text-emerald-500">
+                      = {Number(autoMinAmount || 0).toLocaleString("en-US")} ကျပ် (
+                      {lang === "my"
+                        ? `${(Number(autoMinAmount || 0) / 100000).toLocaleString("en-US")} သိန်း`
+                        : `${Number(autoMinAmount || 0).toLocaleString("en-US")} MMK`}
+                      )
+                    </p>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-muted-foreground">
+                      {lang === "my" ? "လျှော့ပေးမည့် ရာခိုင်နှုန်း (%)" : "Auto Discount Percentage (%)"}
+                    </label>
+                    <div className="relative flex items-center">
+                      <input
+                        type="number"
+                        min="0"
+                        max="100"
+                        placeholder="5"
+                        value={autoDiscountPct}
+                        onChange={(e) => setAutoDiscountPct(e.target.value)}
+                        className="h-12 w-full rounded-xl border border-amber-500/40 bg-background pr-10 pl-4 font-mono text-base font-extrabold text-amber-500 outline-none focus:border-amber-500"
+                      />
+                      <span className="pointer-events-none absolute right-4 text-sm font-black text-muted-foreground">
+                        %
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-2">
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={async () => {
+                    setLoading(true);
+                    setMsg("");
+                    try {
+                      const res = await fetch(`${API_BASE}/api/shop-info/update`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          password: adminPassword || sessionStorage.getItem("leyar_admin_pw") || "",
+                          maxStaffDiscountPct: Math.min(
+                            100,
+                            Math.max(0, Number(maxStaffDiscountPct || 0)),
+                          ),
+                          autoMinAmount: Math.max(0, Number(autoMinAmount || 0)),
+                          autoDiscountPct: Math.min(100, Math.max(0, Number(autoDiscountPct || 0))),
+                        }),
+                      });
+                      const data = await res.json().catch(() => ({}));
+                      if (res.ok && data.success !== false) {
+                        setMsg(
+                          lang === "my"
+                            ? `✅ Discount ဆက်တင်များ သိမ်းဆည်းပြီးပါပြီ (${Number(autoMinAmount).toLocaleString()} Ks အထက် ${autoDiscountPct}%)`
+                            : `✅ Discount settings saved (${autoDiscountPct}% above ${Number(autoMinAmount).toLocaleString()} Ks)`,
+                        );
+                      } else {
+                        setMsg(`❌ ${data.message || `Error (${res.status}): သိမ်းဆည်းမရပါ`}`);
+                      }
+                    } catch {
+                      setMsg("❌ Server ချိတ်ဆက်မှု မရပါ");
+                    }
+                    setLoading(false);
+                  }}
+                  className="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-amber-400 px-6 text-xs font-extrabold text-zinc-950 shadow-sm transition hover:bg-amber-300 disabled:opacity-50"
+                >
+                  <Save className="size-4" />
+                  <span>{lang === "my" ? "Discount ဆက်တင်များ သိမ်းမည်" : "Save Settings"}</span>
+                </button>
               </div>
             </div>
           )}

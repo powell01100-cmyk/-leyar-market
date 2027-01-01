@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { useLang } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { BrandLogo } from "@/components/BrandLogo";
+import { API_BASE } from "../lib/api";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -27,6 +28,9 @@ import {
   ShieldAlert,
   Calculator,
   ArrowLeft,
+  Star,
+  AlertCircle,
+  ShieldCheck,
 } from "lucide-react";
 
 type PortalType = "user" | "broker" | "accountant";
@@ -39,7 +43,6 @@ export const Route = createFileRoute("/account")({
   },
   component: Account,
 });
-
 
 type MyListing = {
   id: string;
@@ -62,11 +65,7 @@ function Account() {
 
   // URL ?portal=broker | ?portal=accountant | default: user (တစ်ခုချင်းစီ သီးသန့်)
   const portal: PortalType =
-    search.portal === "broker"
-      ? "broker"
-      : search.portal === "accountant"
-        ? "accountant"
-        : "user";
+    search.portal === "broker" ? "broker" : search.portal === "accountant" ? "accountant" : "user";
 
   const [mode, setMode] = useState<"login" | "register" | "forgot">("login");
 
@@ -77,6 +76,80 @@ function Account() {
   const [password, setPassword] = useState("");
   const [rePassword, setRePassword] = useState("");
   const [address, setAddress] = useState("");
+  // Self-Service Password Reset States
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [showResetPass, setShowResetPass] = useState(false);
+  const [resetIdentifier, setResetIdentifier] = useState("");
+  const [resetFullName, setResetFullName] = useState("");
+  const [resetPasswordVal, setResetPasswordVal] = useState("");
+  const [resetMsg, setResetMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [resetLoading, setResetLoading] = useState(false);
+
+  const handleSelfPasswordReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setResetMsg(null);
+    if (resetPasswordVal.trim().length < 6) {
+      setResetMsg({
+        ok: false,
+        text:
+          lang === "my"
+            ? "လုံခြုံရေးအတွက် Password အနည်းဆုံး ၆ လုံး ထည့်သွင်းပါ။"
+            : "Password must be at least 6 characters.",
+      });
+      return;
+    }
+
+    setResetLoading(true);
+    try {
+      const apiBase =
+        window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
+          ? "http://localhost:5000"
+          : "https://leyar-market-api.onrender.com";
+
+      const res = await fetch(`${apiBase}/api/auth/reset-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          identifier: resetIdentifier.trim(),
+          fullName: resetFullName.trim(),
+          newPassword: resetPasswordVal.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setResetMsg({
+          ok: true,
+          text:
+            lang === "my"
+              ? "✅ Password အသစ် ပြန်လည်သတ်မှတ်ပြီးပါပြီ! ယခု ပြန်လည်ဝင်ရောက်နိုင်ပါပြီ။"
+              : "✅ Password reset successful! You can now sign in.",
+        });
+        setTimeout(() => {
+          setForgotOpen(false);
+          setResetIdentifier("");
+          setResetFullName("");
+          setResetPasswordVal("");
+          setResetMsg(null);
+        }, 1800);
+      } else {
+        setResetMsg({
+          ok: false,
+          text:
+            data.message ||
+            (lang === "my"
+              ? "❌ အကောင့်(ဖုန်း/Gmail) သို့မဟုတ် အမည် မကိုက်ညီပါ။"
+              : "❌ Account or registered name does not match."),
+        });
+      }
+    } catch {
+      setResetMsg({
+        ok: false,
+        text: lang === "my" ? "⚠️ Server ချိတ်ဆက်မှု ပြတ်တောက်နေပါသည်။" : "⚠️ Server connection error.",
+      });
+    }
+    setResetLoading(false);
+  };
+
   const [showPassword, setShowPassword] = useState(false);
 
   // Staff (Broker / Accountant) Form States
@@ -90,6 +163,11 @@ function Account() {
   // Dashboard States
   const [activeTab, setActiveTab] = useState<"listings" | "orders">("orders");
   const [myOrders, setMyOrders] = useState<any[]>([]);
+  const [reviewOrderId, setReviewOrderId] = useState<number | null>(null);
+  const [reviewRating, setReviewRating] = useState<number>(5);
+  const [reviewComment, setReviewComment] = useState<string>("");
+  const [submittingReview, setSubmittingReview] = useState<boolean>(false);
+
   const [myListings, setMyListings] = useState<MyListing[]>([]);
 
   const [isEditing, setIsEditing] = useState(false);
@@ -105,23 +183,33 @@ function Account() {
 
   const fetchUserData = async () => {
     if (!user) return;
-    const identifier = user.phone || user.email || user.username || "";
+    const u = user as any;
+    const phoneStr = String(u.phone || u.username || "").trim();
+    const nameStr = String(u.fullName || u.name || "").trim();
 
     try {
-      const orderRes = await fetch(`/api/orders/my?phone=${encodeURIComponent(identifier)}`);
+      const orderRes = await fetch(
+        `${API_BASE}/api/orders/my?phone=${encodeURIComponent(phoneStr)}&name=${encodeURIComponent(nameStr)}`,
+      );
       const orderData = await orderRes.json();
       if (Array.isArray(orderData)) setMyOrders(orderData);
     } catch {}
 
     try {
-    const listRes = await fetch("https://leyar-market-api.onrender.com/api/listings?all=1");
-
+      const identifier = u.phone || u.email || u.username || "";
+      const listRes = await fetch(`${API_BASE}/api/listings?all=1`);
       const listData = await listRes.json();
       if (Array.isArray(listData)) {
         setMyListings(listData.filter((item: MyListing) => item.phone === identifier));
       }
     } catch {}
   };
+
+  useEffect(() => {
+    if (user) {
+      fetchUserData();
+    }
+  }, [user]);
 
   useEffect(() => {
     if (user) {
@@ -154,9 +242,7 @@ function Account() {
 
     if (contactMethod === "phone" && !/^09\d{7,9}$/.test(cleanIdentifier)) {
       setError(
-        lang === "my"
-          ? "မှန်ကန်သော မြန်မာဖုန်းနံပါတ်ကို ဖြည့်ပါ"
-          : "Enter a valid Myanmar phone number",
+        lang === "my" ? "မှန်ကန်သော မြန်မာဖုန်းနံပါတ်ကို ဖြည့်ပါ" : "Enter a valid Myanmar phone number",
       );
       return;
     }
@@ -166,30 +252,74 @@ function Account() {
       return;
     }
 
+    if (mode === "register") {
+      const cleanCheck = cleanIdentifier.trim().toLowerCase();
+      if (contactMethod === "email") {
+        if (!/^[a-z0-9._%+-]{3,}@gmail\.com$/.test(cleanCheck)) {
+          setError(
+            lang === "my"
+              ? "တရားဝင် @gmail.com အကောင့်အမှန်ကိုသာ အသုံးပြုပါ"
+              : "Please enter a valid @gmail.com address",
+          );
+          return;
+        }
+      } else {
+        const normalized = cleanCheck.startsWith("09") ? "+959" + cleanCheck.slice(2) : cleanCheck;
+        const phoneMatch = normalized.replace(/\s+/g, "").match(/^\+959([23456789]\d{6,8})$/);
+        const bodyDigits = phoneMatch?.[1] ?? "";
+        if (!phoneMatch || /^(\d)\1+$/.test(bodyDigits)) {
+          setError(
+            lang === "my"
+              ? "မြန်မာဖုန်းနံပါတ် အမှန် (MPT / ATOM / Ooredoo / Mytel) ကိုသာ ထည့်သွင်းပါ"
+              : "Please enter a valid Myanmar mobile number (+959...)",
+          );
+          return;
+        }
+      }
+    }
+
     setLoading(true);
     try {
       if (mode === "forgot") {
-  const res = await fetch("https://leyar-market-api.onrender.com/api/users/forgot-password", {
+        const apiBase =
+          window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
+            ? "http://localhost:5000"
+            : "https://leyar-market-api.onrender.com";
 
+        const res = await fetch(`${apiBase}/api/auth/reset-password`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ username: cleanIdentifier }),
+          body: JSON.stringify({
+            identifier: cleanIdentifier,
+            fullName: fullName.trim(),
+            newPassword: password.trim(),
+          }),
         });
         const data = await res.json();
         if (res.ok && data.success) {
           setInfoMsg(
             lang === "my"
-              ? "ပြန်လည်ရယူရန် တောင်းဆိုမှုကို လက်ခံရရှိပါပြီ။"
-              : "Recovery request received.",
+              ? "စကားဝှက် အသစ်ပြောင်းလဲပြီးပါပြီ။ ယခု ပြန်လည်ဝင်ရောက်နိုင်ပါပြီ။"
+              : "Password updated successfully. You can now sign in.",
           );
+          setPassword("");
+          setTimeout(() => setMode("login"), 1500);
         } else {
-          setError(data.message || "အကောင့် ရှာမတွေ့ပါ");
+          setError(
+            data.message ||
+              (lang === "my"
+                ? "ဖုန်းနံပါတ်/အီးမေးလ် သို့မဟုတ် မှတ်ပုံတင်ထားသည့် အမည် မကိုက်ညီပါ"
+                : "Phone/email or registered name does not match"),
+          );
         }
         setLoading(false);
         return;
       }
 
-     const url = mode === "login" ? "https://leyar-market-api.onrender.com/api/users/login" : "https://leyar-market-api.onrender.com/api/users/register";
+      const url =
+        mode === "login"
+          ? "https://leyar-market-api.onrender.com/api/users/login"
+          : "https://leyar-market-api.onrender.com/api/users/register";
 
       const payload =
         mode === "login"
@@ -226,7 +356,10 @@ function Account() {
     setError("");
     setLoading(true);
     try {
-      const baseEndpoint = portal === "accountant" ? "https://leyar-market-api.onrender.com/api/accountants" : "https://leyar-market-api.onrender.com/api/brokers";
+      const baseEndpoint =
+        portal === "accountant"
+          ? "https://leyar-market-api.onrender.com/api/accountants"
+          : "https://leyar-market-api.onrender.com/api/brokers";
       const url = mode === "register" ? `${baseEndpoint}/register` : `${baseEndpoint}/login`;
       const res = await fetch(url, {
         method: "POST",
@@ -485,26 +618,157 @@ function Account() {
                 ) : (
                   <div className="max-h-64 space-y-2.5 overflow-y-auto pr-1">
                     {myOrders.map((o) => (
-                      <div key={o.id} className="rounded-2xl border bg-background/60 p-3.5 text-xs">
+                      <div key={o.id} className="rounded-2xl border bg-background/60 p-4 text-xs">
                         <div className="flex items-center justify-between font-bold">
-                          <span>
-                            #{o.id} · {o.totalAmount.toLocaleString()} Ks
+                          <span className="text-sm font-extrabold">
+                            #{o.id} · {Number(o.totalAmount).toLocaleString()} Ks
                           </span>
                           <span
                             className={
-                              o.status === "completed"
-                                ? "rounded-full bg-emerald-500/15 px-2 py-0.5 text-emerald-600"
-                                : "rounded-full bg-amber-500/15 px-2 py-0.5 text-amber-600"
+                              o.paymentStatus === "verified" || o.status === "completed"
+                                ? "rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-emerald-500"
+                                : "rounded-full bg-amber-500/15 px-2.5 py-0.5 text-amber-500"
                             }
                           >
-                            {o.status === "completed" ? "ပို့ပြီး" : "စောင့်ဆိုင်းဆဲ"}
+                            {o.paymentStatus === "verified" || o.status === "completed"
+                              ? lang === "my"
+                                ? "ငွေရှင်းပြီး / ပို့ပြီး"
+                                : "Completed"
+                              : lang === "my"
+                                ? "စောင့်ဆိုင်းဆဲ"
+                                : "Pending"}
                           </span>
                         </div>
+
                         <p className="mt-1.5 text-muted-foreground">
-                          {o.items
-                            .map((i: any) => `${lang === "my" ? i.nameMy : i.nameEn} ×${i.qty}`)
+                          {(o.items || [])
+                            .map(
+                              (i: any) =>
+                                `${lang === "my" ? i.nameMy || i.name : i.nameEn || i.name} ×${i.qty}`,
+                            )
                             .join(", ")}
                         </p>
+
+                        {/* Customer Feedback အပိုင်း */}
+                        <div className="mt-3 border-t border-dashed pt-2.5">
+                          {o.feedback ? (
+                            <div className="rounded-xl bg-emerald-500/10 p-2.5">
+                              <div className="flex items-center justify-between">
+                                <span className="font-bold text-emerald-500">
+                                  {lang === "my" ? "သင်ပေးထားသော သုံးသပ်ချက်" : "Your Feedback"}
+                                </span>
+                                <span className="font-mono font-extrabold text-amber-500">
+                                  {"⭐".repeat(o.feedback.rating)} ({o.feedback.rating}/5)
+                                </span>
+                              </div>
+                              {o.feedback.comment && (
+                                <p className="mt-1 text-foreground/90">"{o.feedback.comment}"</p>
+                              )}
+                            </div>
+                          ) : reviewOrderId === o.id ? (
+                            <div className="space-y-2.5 rounded-xl border bg-card p-3">
+                              <div className="flex items-center justify-between">
+                                <span className="font-bold text-foreground">
+                                  {lang === "my" ? "ဝန်ဆောင်မှု အဆင့်သတ်မှတ်ပါ:" : "Rate Order:"}
+                                </span>
+                                <div className="flex items-center gap-1">
+                                  {[1, 2, 3, 4, 5].map((star) => (
+                                    <button
+                                      key={star}
+                                      type="button"
+                                      onClick={() => setReviewRating(star)}
+                                      className="cursor-pointer p-0.5 transition hover:scale-110"
+                                    >
+                                      <Star
+                                        className={`size-5 ${
+                                          reviewRating >= star
+                                            ? "fill-amber-400 text-amber-400"
+                                            : "text-muted-foreground"
+                                        }`}
+                                      />
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+
+                              <textarea
+                                rows={2}
+                                value={reviewComment}
+                                onChange={(e) => setReviewComment(e.target.value)}
+                                placeholder={
+                                  lang === "my"
+                                    ? "ပစ္စည်းအရည်အသွေးနှင့် ပို့ဆောင်မှုအပေါ် မှတ်ချက်ရေးပါ..."
+                                    : "Write your feedback..."
+                                }
+                                className="w-full rounded-xl border bg-background p-2.5 text-xs outline-none focus:border-emerald-500"
+                              />
+
+                              <div className="flex justify-end gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setReviewOrderId(null);
+                                    setReviewComment("");
+                                  }}
+                                  className="cursor-pointer rounded-lg border px-3 py-1.5 font-bold hover:bg-secondary"
+                                >
+                                  {lang === "my" ? "ပိတ်မည်" : "Cancel"}
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={submittingReview}
+                                  onClick={async () => {
+                                    setSubmittingReview(true);
+                                    try {
+                                      const res = await fetch(`${API_BASE}/api/orders/feedback`, {
+                                        method: "POST",
+                                        headers: { "Content-Type": "application/json" },
+                                        body: JSON.stringify({
+                                          id: o.id,
+                                          rating: reviewRating,
+                                          comment: reviewComment,
+                                        }),
+                                      });
+                                      const data = await res.json();
+                                      if (res.ok && data.success) {
+                                        setMyOrders((prev) =>
+                                          prev.map((item) =>
+                                            item.id === o.id ? data.order : item,
+                                          ),
+                                        );
+                                        setReviewOrderId(null);
+                                        setReviewComment("");
+                                      }
+                                    } catch {}
+                                    setSubmittingReview(false);
+                                  }}
+                                  className="cursor-pointer rounded-lg bg-emerald-500 px-3.5 py-1.5 font-extrabold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50"
+                                >
+                                  {submittingReview
+                                    ? "..."
+                                    : lang === "my"
+                                      ? "သုံးသပ်ချက် ပို့မည်"
+                                      : "Submit"}
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setReviewOrderId(o.id);
+                                setReviewRating(5);
+                                setReviewComment("");
+                              }}
+                              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-1.5 font-bold text-amber-500 transition hover:bg-amber-500 hover:text-zinc-950"
+                            >
+                              <Star className="size-3.5 fill-amber-400 text-amber-400" />
+                              <span>
+                                {lang === "my" ? "သုံးသပ်ချက် ပေးမည် (Rate & Review)" : "Rate & Review"}
+                              </span>
+                            </button>
+                          )}
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -533,9 +797,9 @@ function Account() {
       badgeEn: "Farmer & Buyer Portal",
       titleMy: "တောင်သူဦးကြီးများအတွက် စိုက်ပျိုးရေး ဈေးကွက်",
       titleEn: "Agricultural Supply & Crop Marketplace",
-      subMy: "နေ့စဉ် သီးနှံပေါက်ဈေးနှင့် စိုက်ပျိုးရေးဆေးဝါးများကို တိုက်ရိုက် မှာယူနိုင်ပါသည်။",
+
       subEn: "Access daily crop prices and order farm supplies directly.",
-      icon: Sprout,
+      icon: BrandLogo,
       accentBtn: "bg-emerald-600 hover:bg-emerald-500 text-white",
     },
     broker: {
@@ -569,7 +833,7 @@ function Account() {
         <div className="pointer-events-none absolute -top-24 -left-24 h-72 w-72 rounded-full bg-emerald-500/20 blur-3xl" />
         <div className="pointer-events-none absolute -right-24 -bottom-24 h-72 w-72 rounded-full bg-teal-400/15 blur-3xl" />
 
-              {/* Top Brand + Back to Home */}
+        {/* Top Brand + Back to Home */}
         <div className="relative z-10 flex items-center justify-between">
           <div className="flex items-center gap-3.5">
             <BrandLogo className="size-11" />
@@ -593,43 +857,39 @@ function Account() {
           </button>
         </div>
 
-
+        {/* Center Clean Hero Typography */}
         {/* Center Clean Hero Typography */}
         <div className="relative z-10 my-auto max-w-md space-y-5">
-          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3.5 py-1 text-xs font-bold text-emerald-300">
-            <PortalIcon className="size-3.5" />
-            <span>{lang === "my" ? portalConfig.badgeMy : portalConfig.badgeEn}</span>
+          <span className="inline-flex items-center gap-2.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-4 py-1.5 text-xs font-bold text-emerald-300 shadow-sm backdrop-blur-sm">
+            <span className="size-2 animate-pulse rounded-full bg-emerald-400" />
+            <span>{lang === "my" ? portalConfig.badgeMy || "Online" : portalConfig.badgeEn}</span>
           </span>
 
           <h2 className="font-display text-3xl leading-snug font-extrabold text-white xl:text-4xl">
             {lang === "my" ? portalConfig.titleMy : portalConfig.titleEn}
           </h2>
-
-          <p className="text-sm leading-relaxed text-emerald-100/75">
-            {lang === "my" ? portalConfig.subMy : portalConfig.subEn}
-          </p>
         </div>
 
         <div className="relative z-10 flex items-center justify-between border-t border-white/10 pt-5 text-xs text-emerald-200/60">
-          <span>© 2026 Lèyar Market</span>
+          <span>© {new Date().getFullYear()} Lèyar Market</span>
           <span>Meiktila, Myanmar</span>
         </div>
       </div>
 
       {/* ညာဘက်အခြမ်း: Full-Height Real-World Clean Form */}
-      <div className="flex flex-col justify-center px-6 py-10 sm:px-12 lg:col-span-7 lg:px-20">
+      <div className="flex flex-col justify-start px-5 pt-4 pb-10 sm:px-12 lg:col-span-7 lg:justify-center lg:px-20 lg:py-10">
         <div className="mx-auto w-full max-w-md">
-          {/* Mobile Back Button */}
-          <div className="mb-6 flex items-center justify-between lg:hidden">
+          {/* Mobile Back Button (အပေါ်ကပ်ပြီး နှိပ်ရလွယ်သော ခလုတ်ပုံစံ) */}
+          <div className="mb-5 flex items-center justify-between gap-2 lg:hidden">
             <button
               type="button"
               onClick={() => navigate({ to: "/" })}
-              className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground"
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-secondary/70 px-3.5 text-xs font-extrabold text-foreground shadow-sm transition hover:bg-secondary active:scale-95"
             >
-              <ArrowLeft className="size-4" />
+              <ArrowLeft className="size-4 text-primary" />
               <span>{lang === "my" ? "ပင်မစာမျက်နှာသို့" : "Back to Home"}</span>
             </button>
-            <span className="rounded-full bg-primary/10 px-3 py-1 text-[11px] font-bold text-primary">
+            <span className="rounded-full border border-primary/25 bg-primary/10 px-3 py-1 text-[11px] font-bold text-primary">
               {lang === "my" ? portalConfig.badgeMy : portalConfig.badgeEn}
             </span>
           </div>
@@ -744,20 +1004,50 @@ function Account() {
                   )}
                 </label>
                 {contactMethod === "phone" ? (
-                  <div className="flex items-center gap-2.5">
-                    <span className="flex h-12 shrink-0 items-center rounded-2xl border border-input bg-secondary/60 px-4 text-xs font-bold text-foreground">
-                      MM +95
-                    </span>
-                    <div className="relative flex-1">
-                      <Phone className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground" />
-                      <input
-                        type="tel"
-                        required
-                        value={username}
-                        onChange={(e) => setUsername(e.target.value)}
-                        className="h-12 w-full rounded-2xl border border-input bg-background pr-4 pl-11 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
-                      />
+                  <div>
+                    <div className="flex items-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const clean = username.trim();
+                          if (!clean.startsWith("+95")) {
+                            const stripped = clean.replace(/^0+/, "");
+                            setUsername(stripped ? `+95${stripped}` : "+95");
+                          }
+                          const el = document.getElementById(
+                            "leyar-phone-input",
+                          ) as HTMLInputElement | null;
+                          el?.focus();
+                        }}
+                        className="flex h-12 shrink-0 cursor-pointer items-center rounded-2xl border border-input bg-secondary/60 px-4 text-xs font-bold text-primary transition hover:border-primary hover:bg-primary/15 active:scale-95"
+                      >
+                        MM +95
+                      </button>
+                      <div className="relative flex-1">
+                        <Phone className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground" />
+                        <input
+                          id="leyar-phone-input"
+                          type="tel"
+                          required
+                          value={username}
+                          onChange={(e) => {
+                            let val = e.target.value;
+                            if (val.startsWith("09")) {
+                              val = "+959" + val.slice(2);
+                            }
+                            setUsername(val);
+                          }}
+                          className="h-12 w-full rounded-2xl border border-input bg-background pr-4 pl-11 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+                        />
+                      </div>
                     </div>
+
+                    {/* ဖုန်းနံပါတ် လမ်းညွှန်စာသား */}
+                    <p className="mt-1.5 text-[11px] font-medium text-muted-foreground">
+                      {lang === "my"
+                        ? "* +95 သည် 09 အစား ဖြစ်ပါသည် (ဥပမာ - +95979xxxxxxx)"
+                        : "* +95 replaces leading 0 (e.g., +95979xxxxxxx)"}
+                    </p>
                   </div>
                 ) : (
                   <div className="relative">
@@ -804,9 +1094,7 @@ function Account() {
                     <div>
                       <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold">
                         <KeyRound className="size-3.5 text-primary" />
-                        <span>
-                          {lang === "my" ? "လျှို့ဝှက်နံပါတ် ထပ်မံရိုက်ပါ" : "Confirm Password"}
-                        </span>
+                        <span>{lang === "my" ? "လျှို့ဝှက်နံပါတ် ထပ်မံရိုက်ပါ" : "Confirm Password"}</span>
                       </label>
                       <div className="relative">
                         <KeyRound className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -821,6 +1109,59 @@ function Account() {
                     </div>
                   )}
                 </div>
+              )}
+
+              {/* Forgot Password Fields (မူလ Design အတိုင်း မှတ်ပုံတင်အမည်နှင့် စကားဝှက်အသစ် ဖြည့်ရန်) */}
+              {mode === "forgot" && (
+                <>
+                  <div>
+                    <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold">
+                      <User className="size-3.5 text-primary" />
+                      <span>{lang === "my" ? "မှတ်ပုံတင်ထားသည့် အမည်" : "Registered Name"}</span>
+                    </label>
+                    <div className="relative">
+                      <User className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground" />
+                      <input
+                        type="text"
+                        required
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        className="h-12 w-full rounded-2xl border border-input bg-background pr-4 pl-11 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold">
+                      <Lock className="size-3.5 text-primary" />
+                      <span>{lang === "my" ? "စကားဝှက် အသစ်" : "New Password"}</span>
+                    </label>
+                    <div className="relative">
+                      <Lock className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground" />
+                      <input
+                        type={showResetPass ? "text" : "password"}
+                        required
+                        minLength={6}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className="h-12 w-full rounded-2xl border border-input bg-background pr-11 pl-11 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowResetPass(!showResetPass)}
+                        className="absolute top-1/2 right-3.5 -translate-y-1/2 cursor-pointer text-muted-foreground transition hover:text-foreground"
+                      >
+                        {showResetPass ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                      </button>
+                    </div>
+                    {password.trim().length > 0 && password.trim().length < 6 && (
+                      <p className="mt-1.5 text-xs font-medium text-emerald-400">
+                        {lang === "my"
+                          ? `အနည်းဆုံး ၆ လုံးအထက် ထည့်သွင်းပါ (${password.trim().length}/6)`
+                          : `Use at least 6 characters (${password.trim().length}/6)`}
+                      </p>
+                    )}
+                  </div>
+                </>
               )}
 
               {/* Address for Register */}
@@ -854,8 +1195,8 @@ function Account() {
                   ? "..."
                   : mode === "forgot"
                     ? lang === "my"
-                      ? "ပြန်လည်ရယူရန် တောင်းဆိုမည်"
-                      : "Send Reset Request"
+                      ? "စကားဝှက် အသစ်ပြောင်းမည်"
+                      : "Update Password"
                     : mode === "register"
                       ? lang === "my"
                         ? "အကောင့်ဖွင့်မည်"
@@ -996,7 +1337,7 @@ function Account() {
                       setError("");
                       setInfoMsg("");
                     }}
-                    className="cursor-pointer text-muted-foreground hover:text-foreground hover:underline"
+                    className="cursor-pointer font-semibold text-primary hover:underline"
                   >
                     {lang === "my" ? "Password မေ့နေပါသလား?" : "Forgot password?"}
                   </button>

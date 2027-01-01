@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Trash2,
   AlertTriangle,
+  Star,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { cropTypes, money, num, type Listing, unitLabel, units } from "@/lib/data";
 import { useLang, tx } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
+import { API_BASE } from "../lib/api";
 
 export function ListingCard({ l }: { l: Listing }) {
   const { lang, t } = useLang();
@@ -27,7 +29,7 @@ export function ListingCard({ l }: { l: Listing }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-   const [contactOpen, setContactOpen] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const [titleMy, setTitleMy] = useState(l.title?.my ?? (crop ? crop.name.my : l.crop));
@@ -37,6 +39,11 @@ export function ListingCard({ l }: { l: Listing }) {
   const [sellerMy, setSellerMy] = useState(l.seller.my);
   const [locationMy, setLocationMy] = useState(l.location.my);
   const [phone, setPhone] = useState(l.phone);
+
+  const [brokerRating, setBrokerRating] = useState<number>(5);
+  const [brokerComment, setBrokerComment] = useState<string>("");
+  const [brokerIsReport, setBrokerIsReport] = useState<boolean>(false);
+  const [submittingBrokerReview, setSubmittingBrokerReview] = useState<boolean>(false);
 
   const getCustomImage = () => {
     if (l.image && !l.image.startsWith("/crops/")) return l.image;
@@ -126,11 +133,10 @@ export function ListingCard({ l }: { l: Listing }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: l.id, status: "sold", password: adminPassword }),
       });
-          if (res.ok) {
+      if (res.ok) {
         toast.success("ဝယ်ယူပြီး (စာရင်းပိတ်သိမ်းပြီး) ပါပြီ");
         window.dispatchEvent(new Event("listings-updated"));
       }
-
     } catch {}
   };
 
@@ -200,7 +206,7 @@ export function ListingCard({ l }: { l: Listing }) {
                         <Pencil className="h-3.5 w-3.5 text-primary" />
                         ဈေးနှုန်းနှင့် အချက်အလက် ပြင်မည်
                       </button>
-                                         <button
+                      <button
                         type="button"
                         onClick={handleMarkSold}
                         className="flex w-full items-center gap-2 px-3.5 py-2.5 text-left font-medium transition hover:bg-secondary"
@@ -262,7 +268,7 @@ export function ListingCard({ l }: { l: Listing }) {
             </p>
           </div>
 
-                <button
+          <button
             type="button"
             onClick={() => {
               const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
@@ -277,7 +283,6 @@ export function ListingCard({ l }: { l: Listing }) {
             <Phone className="size-3.5" />
             {t("contact")}
           </button>
-
         </div>
       </div>
 
@@ -362,7 +367,7 @@ export function ListingCard({ l }: { l: Listing }) {
         </DialogContent>
       </Dialog>
 
-            {/* သီးနှံစာရင်း ဖျက်ရန် အတည်ပြု Popup (Modern Left-Aligned Design) */}
+      {/* သီးနှံစာရင်း ဖျက်ရန် အတည်ပြု Popup (Modern Left-Aligned Design) */}
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <DialogContent className="max-w-md overflow-hidden rounded-2xl border border-border bg-card p-0 shadow-2xl">
           {/* အပေါ်ပိုင်း: Icon နှင့် ခေါင်းစဉ် (Left-Aligned) */}
@@ -413,18 +418,16 @@ export function ListingCard({ l }: { l: Listing }) {
         </DialogContent>
       </Dialog>
 
-            {/* ဆက်သွယ်ရန် အချက်အလက် Popup (Laptop & Multi-Contact View) */}
+      {/* ဆက်သွယ်ရန် အချက်အလက် Popup (Laptop & Multi-Contact View) */}
       <Dialog open={contactOpen} onOpenChange={setContactOpen}>
-        <DialogContent className="max-w-md rounded-3xl border-emerald-500/25 bg-card p-6 shadow-2xl">
+        <DialogContent className="max-h-[90vh] w-[95vw] max-w-2xl overflow-y-auto rounded-3xl border-emerald-500/25 bg-card p-5 shadow-2xl sm:max-w-2xl sm:p-7">
           <DialogHeader className="border-b pb-4">
             <div className="flex items-center gap-3">
               <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/15 text-primary">
                 <Store className="size-5" />
               </div>
               <div>
-                <DialogTitle className="text-lg font-extrabold">
-                  {tx(lang, l.seller)}
-                </DialogTitle>
+                <DialogTitle className="text-lg font-extrabold">{tx(lang, l.seller)}</DialogTitle>
                 <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
                   <MapPin className="size-3.5 text-amber-500" />
                   <span>{tx(lang, l.location)}</span>
@@ -585,10 +588,112 @@ export function ListingCard({ l }: { l: Listing }) {
                 </a>
               </div>
             </div>
+                   {/* ၄။ ပွဲရုံကိုယ်စားလှယ်အား အကဲဖြတ်ရန် (Clean & Compact Rating UI) */}
+            <div className="space-y-3 rounded-2xl border border-border/80 bg-secondary/20 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-extrabold tracking-wide text-amber-500 uppercase">
+                  {lang === "my"
+                    ? "၄။ ပွဲရုံကိုယ်စားလှယ်အား အကဲဖြတ်ရန်"
+                    : "4. Rate & Review Broker"}
+                </p>
+                <div className="flex items-center gap-1">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setBrokerRating(star)}
+                      className="cursor-pointer p-0.5 transition hover:scale-110"
+                    >
+                      <Star
+                        className={`size-5 ${
+                          brokerRating >= star
+                            ? "fill-amber-400 text-amber-400"
+                            : "text-muted-foreground"
+                        }`}
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <textarea
+                rows={2}
+                value={brokerComment}
+                onChange={(e) => setBrokerComment(e.target.value)}
+                placeholder={
+                  lang === "my"
+                    ? "ဈေးနှုန်းမှန်ကန်မှုနှင့် ဝန်ဆောင်မှုအပေါ် မှတ်ချက်ရေးပါ..."
+                    : "Write your review about this broker..."
+                }
+                className="w-full rounded-xl border bg-background p-3 text-xs font-medium outline-none focus:border-amber-500"
+              />
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                <button
+                  type="button"
+                  onClick={() => setBrokerIsReport(!brokerIsReport)}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
+                    brokerIsReport
+                      ? "border-amber-500/50 bg-amber-500/15 text-amber-400"
+                      : "border-border bg-background text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <span>{brokerIsReport ? "✓" : "⚑"}</span>
+                  <span>
+                    {lang === "my"
+                      ? "Admin ထံ အကြောင်းကြားရန်"
+                      : "Notify Admin"}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={submittingBrokerReview}
+                  onClick={async () => {
+                    setSubmittingBrokerReview(true);
+                    try {
+                      const sellerName = tx(lang, l.seller);
+                      const res = await fetch(`${API_BASE}/api/broker-reviews`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          brokerName: sellerName,
+                          brokerPhone: l.phone,
+                          rating: brokerRating,
+                          comment: brokerComment,
+                          isReport: brokerIsReport,
+                        }),
+                      });
+                      const data = await res.json();
+                      if (res.ok && data.success) {
+                        toast.success(
+                          lang === "my"
+                            ? "✅ ပွဲရုံကိုယ်စားလှယ်အပေါ် သုံးသပ်ချက် ပေးပို့ပြီးပါပြီ"
+                            : "✅ Broker review submitted!",
+                        );
+                        setBrokerComment("");
+                        setBrokerIsReport(false);
+                        setBrokerRating(5);
+                      }
+                    } catch {
+                      toast.error("Server ချိတ်ဆက်မှု မရပါ");
+                    }
+                    setSubmittingBrokerReview(false);
+                  }}
+                  className="cursor-pointer rounded-xl bg-amber-400 px-5 py-2 text-xs font-extrabold text-zinc-950 shadow-xs transition hover:bg-amber-300 disabled:opacity-50"
+                >
+                  {submittingBrokerReview
+                    ? "..."
+                    : lang === "my"
+                      ? "သုံးသပ်ချက် ပို့မည်"
+                      : "Submit Rating"}
+                </button>
+              </div>
+            </div>
+
           </div>
         </DialogContent>
       </Dialog>
     </>
   );
 }
-

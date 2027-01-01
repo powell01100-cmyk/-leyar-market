@@ -22,6 +22,13 @@ export const dict = {
   seed: { en: "Seeds", my: "မျိုးစေ့" },
   pesticide: { en: "Pesticides", my: "ပိုးသတ်ဆေး" },
   tool: { en: "Tools", my: "ကိရိယာ" },
+  insecticide: { en: "Insecticide", my: "ပိုးသတ်ဆေး" },
+  fungicide: { en: "Fungicide", my: "မှိုသတ်ဆေး" },
+  herbicide: { en: "Herbicide", my: "ပေါင်းသတ်ဆေး" },
+  foliar: { en: "Foliar & Growth", my: "အားတိုးဆေး" },
+  organic: { en: "Organic", my: "သဘာဝမြေဩဇာ" },
+
+
 
   addToCart: { en: "Add to cart", my: "ခြင်းထဲထည့်" },
   emptyCart: { en: "Your cart is empty.", my: "ခြင်းတောင်းထဲ ဘာမှမရှိသေးပါ။" },
@@ -74,7 +81,12 @@ export function LangProvider({ children }: { children: ReactNode }) {
     setLangState(l);
     localStorage.setItem("lang", l);
   };
-  return <Ctx.Provider value={{ lang, setLang, t: (k) => dict[k][lang] }}>{children}</Ctx.Provider>;
+   return (
+    <Ctx.Provider value={{ lang, setLang, t: (k) => dict[k]?.[lang] ?? String(k) }}>
+      {children}
+    </Ctx.Provider>
+  );
+
 }
 
 export const useLang = () => useContext(Ctx);

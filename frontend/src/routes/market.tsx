@@ -62,6 +62,8 @@ function Market() {
   const { listings, addListing } = useListings();
   const { user, isAdmin, adminPassword, logoutAdmin } = useAuth();
   const [adminBusyId, setAdminBusyId] = useState<string | null>(null);
+    
+
 
   const handleAdminMarkSold = async (id: string) => {
     setAdminBusyId(id);

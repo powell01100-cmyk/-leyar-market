@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { BrandLogo } from "./BrandLogo";
+import { API_BASE } from "../lib/api";
 
 import {
   CheckCircle2,
@@ -22,6 +23,14 @@ import {
   QrCode,
   Upload,
   Wallet,
+  Banknote,
+  BookOpenCheck,
+  Smartphone,
+  AlertTriangle,
+  Phone,
+  Percent,
+  Truck,
+  Trash2,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -46,6 +55,19 @@ type LiveTickerItem = {
   change: number;
 };
 
+const getSmartTickerUnit = (item: LiveTickerItem) => {
+  const enName = String(item?.name?.en || "").toLowerCase();
+  const isBasket =
+    item?.unit === "basket" ||
+    enName.includes("sesame") ||
+    enName.includes("pea") ||
+    enName.includes("gram") ||
+    enName.includes("groundnut") ||
+    enName.includes("bean");
+
+  return isBasket ? "basket" : "viss";
+};
+
 function Ticker() {
   const { lang, t } = useLang();
   const [paused, setPaused] = useState(false);
@@ -53,7 +75,7 @@ function Ticker() {
 
   useEffect(() => {
     const loadPrices = () => {
-      fetch("https://leyar-market-api.onrender.com/api/ticker")
+      fetch(`${API_BASE}/api/ticker`)
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {
@@ -82,15 +104,18 @@ function Ticker() {
             const buyCh = i.buyChange ?? i.change;
             const sell = i.sellPrice ?? i.price;
             const sellCh = i.sellChange ?? i.change;
+            const smartUnit = getSmartTickerUnit(i);
             return (
               <span key={n} className="flex items-center gap-2 whitespace-nowrap">
                 <b>{i.name[lang]}</b>
                 <span className="opacity-90">
-                  {lang === "my" ? "ဝယ်" : "Buy"}: {priceLine(buy, i.unit, lang)}
+                  {lang === "my" ? "ဝယ်" : "Buy"}: {priceLine(buy, smartUnit, lang)}
                 </span>
                 <span
                   className={
-                    buyCh >= 0 ? "text-up flex items-center" : "text-down flex items-center"
+                    buyCh >= 0
+                      ? "inline-flex items-center gap-0.5 rounded bg-emerald-950/85 px-1.5 py-0.5 text-xs font-extrabold text-lime-300"
+                      : "inline-flex items-center gap-0.5 rounded bg-rose-950/90 px-1.5 py-0.5 text-xs font-extrabold text-rose-200"
                   }
                 >
                   {buyCh >= 0 ? (
@@ -102,11 +127,13 @@ function Ticker() {
                 </span>
                 <span className="opacity-50">|</span>
                 <span className="opacity-90">
-                  {lang === "my" ? "ရောင်း" : "Sell"}: {priceLine(sell, i.unit, lang)}
+                  {lang === "my" ? "ရောင်း" : "Sell"}: {priceLine(sell, smartUnit, lang)}
                 </span>
                 <span
                   className={
-                    sellCh >= 0 ? "text-up flex items-center" : "text-down flex items-center"
+                    sellCh >= 0
+                      ? "inline-flex items-center gap-0.5 rounded bg-emerald-950/85 px-1.5 py-0.5 text-xs font-extrabold text-lime-300"
+                      : "inline-flex items-center gap-0.5 rounded bg-rose-950/90 px-1.5 py-0.5 text-xs font-extrabold text-rose-200"
                   }
                 >
                   {sellCh >= 0 ? (
@@ -138,6 +165,7 @@ type PaymentAccountInfo = {
   accountName: string;
   accountPhone: string;
   qrImage: string;
+  logoImage?: string;
   color: string;
   badgeText: string;
   badgeBg: string;
@@ -150,6 +178,7 @@ const DEFAULT_PAY_ACCOUNTS: PaymentAccountInfo[] = [
     accountName: "U Than Tun (Lèyar Market)",
     accountPhone: "09 790 001 111",
     qrImage: "",
+    logoImage: "/payments/kpay.png",
     color: "bg-[#0054A6] text-white border-[#0054A6]",
     badgeText: "KBZ",
     badgeBg: "bg-[#0054A6] text-white",
@@ -160,6 +189,7 @@ const DEFAULT_PAY_ACCOUNTS: PaymentAccountInfo[] = [
     accountName: "U Than Tun (Lèyar Market)",
     accountPhone: "09 790 001 111",
     qrImage: "",
+    logoImage: "/payments/wavepay.png",
     color: "bg-[#FFD200] text-zinc-950 border-[#FFD200]",
     badgeText: "Wave",
     badgeBg: "bg-[#FFD200] text-zinc-950",
@@ -170,6 +200,7 @@ const DEFAULT_PAY_ACCOUNTS: PaymentAccountInfo[] = [
     accountName: "U Than Tun (Lèyar Market)",
     accountPhone: "09 790 001 111",
     qrImage: "",
+    logoImage: "/payments/ayapay.png",
     color: "bg-[#D9232E] text-white border-[#D9232E]",
     badgeText: "AYA",
     badgeBg: "bg-[#D9232E] text-white",
@@ -180,12 +211,12 @@ const DEFAULT_PAY_ACCOUNTS: PaymentAccountInfo[] = [
     accountName: "U Than Tun (Lèyar Market)",
     accountPhone: "09 790 001 111",
     qrImage: "",
+    logoImage: "/payments/cbpay.png",
     color: "bg-[#007A33] text-white border-[#007A33]",
     badgeText: "CB",
     badgeBg: "bg-[#007A33] text-white",
   },
 ];
-
 
 type ReceiptData = {
   slipNo: string;
@@ -197,29 +228,41 @@ type ReceiptData = {
   paymentMethod: string;
   transactionId?: string | undefined;
   paymentSlipUrl?: string | undefined;
-  items: { id: string; name: string; unit?: string | undefined; price: number; qty: number; subtotal: number }[];
+  discount?: number | undefined;
+  discountPct?: number | undefined;
+  extraCharges?: number | undefined;
+
+  items: {
+    id: string;
+    name: string;
+    unit?: string | undefined;
+    price: number;
+    qty: number;
+    subtotal: number;
+  }[];
   totalAmount: number;
   cashReceived?: number | undefined;
   changeAmount?: number | undefined;
 };
-
 function CartSheet() {
-  const { t, lang } = useLang();
+    const { t, lang } = useLang();
   const { catalog, lines, count, total, add, setQty, clear } = useCart();
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, adminPassword } = useAuth();
+
   const canUsePos = isAdmin || user?.role === "accountant";
+  const isBroker = user?.role === "broker";
 
   const [open, setOpen] = useState(false);
 
-   const [mode, setMode] = useState<"ONLINE" | "POS" | "ORDERS_LIST">("ONLINE");
+  const [mode, setMode] = useState<"ONLINE" | "POS" | "ORDERS_LIST">("ONLINE");
   const [onlineOrders, setOnlineOrders] = useState<any[]>([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
   const [orderFilter, setOrderFilter] = useState<"ALL" | "PENDING" | "VERIFIED">("ALL");
 
-  const fetchOnlineOrdersList = async () => {
+   const fetchOnlineOrdersList = async () => {
     setLoadingOrders(true);
     try {
-      const res = await fetch("https://leyar-market-api.onrender.com/api/orders");
+      const res = await fetch(`${API_BASE}/api/orders`);
       const data = await res.json();
       if (Array.isArray(data)) {
         setOnlineOrders(data);
@@ -234,14 +277,29 @@ function CartSheet() {
     }
   }, [open, canUsePos]);
 
+
+  useEffect(() => {
+    if (open && canUsePos) {
+      fetchOnlineOrdersList();
+    }
+  }, [open, canUsePos]);
+
   const handleVerifyOrder = async (orderId: number, status: "verified" | "rejected") => {
     try {
-      const res = await fetch("https://leyar-market-api.onrender.com/api/orders/verify", {
+      const pw = adminPassword || sessionStorage.getItem("leyar_admin_pw") || "";
+      const userEmail = (user as any)?.email || "";
+      const res = await fetch(`${API_BASE}/api/orders/verify-payment`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: orderId, status }),
+        body: JSON.stringify({
+          id: orderId,
+          paymentStatus: status,
+          password: pw,
+          email: userEmail,
+        }),
       });
-      if (res.ok) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success !== false) {
         toast.success(
           status === "verified"
             ? lang === "my"
@@ -252,11 +310,15 @@ function CartSheet() {
               : "🚫 Order rejected",
         );
         fetchOnlineOrdersList();
+      } else {
+        toast.error(`❌ ${data.message || "အော်ဒါ အတည်ပြု၍ မရပါ"}`);
       }
     } catch {
       toast.error("Server ချိတ်ဆက်မှု မရပါ");
     }
   };
+
+
 
   const handlePrintExistingOrder = (o: any) => {
     setReceipt({
@@ -282,13 +344,23 @@ function CartSheet() {
 
   const [barcodeInput, setBarcodeInput] = useState("");
   const [cashReceived, setCashReceived] = useState("");
+  const [discountAmount, setDiscountAmount] = useState("");
+  const [autoDiscountEnabled, setAutoDiscountEnabled] = useState(false);
+  const [autoMinAmount, setAutoMinAmount] = useState<number>(7000000);
+  const [autoDiscountPct, setAutoDiscountPct] = useState<number>(5);
+
+  const [extraCharges, setExtraCharges] = useState("");
+
+  const [posPayType, setPosPayType] = useState<"CASH" | "DIGITAL" | "CREDIT">("CASH");
+  const [posDigitalId, setPosDigitalId] = useState("KPAY");
 
   const [customerName, setCustomerName] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
 
-  // Myanmar Pay & Slip States
   const [payAccounts, setPayAccounts] = useState<PaymentAccountInfo[]>(DEFAULT_PAY_ACCOUNTS);
+  const [maxStaffDiscountPct, setMaxStaffDiscountPct] = useState<number>(10);
+
   const [paymentMethod, setPaymentMethod] = useState<string>("KPAY");
   const [transactionId, setTransactionId] = useState("");
   const [paymentSlipUrl, setPaymentSlipUrl] = useState("");
@@ -297,18 +369,49 @@ function CartSheet() {
   const [ordering, setOrdering] = useState(false);
   const [receipt, setReceipt] = useState<ReceiptData | null>(null);
 
-  // Admin သိမ်းဆည်းထားသော QR Code နှင့် Pay အကောင့်များ လှမ်းယူခြင်း
   useEffect(() => {
     if (!open) return;
-    fetch("https://leyar-market-api.onrender.com/api/shop-info")
+    fetch(`${API_BASE}/api/shop-info?t=${Date.now()}`, { cache: "no-store" })
       .then((r) => r.json())
       .then((data) => {
         if (Array.isArray(data?.paymentAccounts) && data.paymentAccounts.length > 0) {
           setPayAccounts(data.paymentAccounts);
         }
+        if (data?.maxStaffDiscountPct !== undefined) {
+          setMaxStaffDiscountPct(Number(data.maxStaffDiscountPct));
+        }
+        if (data?.autoMinAmount !== undefined) {
+          setAutoMinAmount(Number(data.autoMinAmount));
+        }
+        if (data?.autoDiscountPct !== undefined) {
+          setAutoDiscountPct(Number(data.autoDiscountPct));
+        }
       })
       .catch(() => {});
   }, [open]);
+ // သာမန်ဝယ်သူ (Customer) အကောင့် ဝင်ထားပါက အမည်၊ ဖုန်းနှင့် လိပ်စာ အလိုအလျောက် ဖြည့်ပေးခြင်း
+  useEffect(() => {
+    if (!open || !user || isAdmin || canUsePos || isBroker) return;
+    const u = user as any;
+    if (!customerName && u.name) setCustomerName(u.name);
+    if (!phone && u.phone) setPhone(u.phone);
+    if (!address && u.address) setAddress(u.address);
+  }, [open, user, isAdmin, canUsePos, isBroker]);
+  // ဝယ်ယူမှု ပမာဏ ပြည့်မီမှသာ Auto: ON ဖြစ်ပြီး အောက်ပြန်လျော့သွားပါက ချက်ချင်း Discount ပြုတ်သွားစေခြင်း
+  useEffect(() => {
+    const minReq = Number(autoMinAmount || 0);
+    const pct = Number(autoDiscountPct || 0);
+
+    if (total >= minReq && minReq > 0 && pct > 0) {
+      setAutoDiscountEnabled(true);
+      const calculatedDiscount = Math.floor(total * (pct / 100));
+      setDiscountAmount(calculatedDiscount > 0 ? String(calculatedDiscount) : "");
+    } else {
+      setAutoDiscountEnabled(false);
+      setDiscountAmount("");
+    }
+  }, [total, autoMinAmount, autoDiscountPct]);
+
   useEffect(() => {
     if (user?.role === "user" && mode === "ONLINE") {
       setCustomerName((prev) => prev || user.fullName || "");
@@ -320,8 +423,6 @@ function CartSheet() {
       setAddress("");
     }
   }, [user, mode]);
-
-
 
   const handleBarcodeScan = (e: React.FormEvent) => {
     e.preventDefault();
@@ -348,24 +449,44 @@ function CartSheet() {
     }
   };
 
-  // ငွေလွှဲပြေစာ (Slip Screenshot) Upload တင်ခြင်း
   const handleSlipUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploadingSlip(true);
     try {
-      const formData = new FormData();
-      formData.append("image", file);
-      const res = await fetch("https://leyar-market-api.onrender.com/api/upload", { method: "POST", body: formData });
-      const data = await res.json();
-      if (res.ok && data.success && data.imagePath) {
-        setPaymentSlipUrl(data.imagePath);
-        toast.success(lang === "my" ? "✅ ငွေလွှဲပြေစာ ပုံတင်ပြီးပါပြီ" : "✅ Payment slip uploaded");
-      } else {
-        toast.error(data.message || "ပုံတင်မရပါ");
-      }
+      const compressedSlip: string = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            const maxSize = 600;
+            let width = img.width;
+            let height = img.height;
+            if (width > height && width > maxSize) {
+              height = Math.round((height * maxSize) / width);
+              width = maxSize;
+            } else if (height > maxSize) {
+              width = Math.round((width * maxSize) / height);
+              height = maxSize;
+            }
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx?.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL("image/jpeg", 0.75));
+          };
+          img.onerror = () => reject(new Error("ပုံဖတ်၍ မရပါ"));
+          img.src = String(ev.target?.result || "");
+        };
+        reader.onerror = () => reject(new Error("ဖိုင်ဖတ်၍ မရပါ"));
+        reader.readAsDataURL(file);
+      });
+
+      setPaymentSlipUrl(compressedSlip);
+      toast.success(lang === "my" ? "✅ ငွေလွှဲပြေစာ ပုံတင်ပြီးပါပြီ" : "✅ Payment slip uploaded");
     } catch {
-      toast.error("Upload Server ချိတ်ဆက်မှု မရပါ");
+      toast.error(lang === "my" ? "❌ ပုံတင်၍ မရပါ" : "❌ Failed to upload slip");
     }
     setUploadingSlip(false);
   };
@@ -374,18 +495,34 @@ function CartSheet() {
     e.preventDefault();
     if (lines.length === 0) return;
 
-  const isPos = canUsePos && mode === "POS";
-    const activeMethod = isPos ? "CASH" : paymentMethod;
-    const isDigital = ["KPAY", "WAVEPAY", "AYAPAY", "CBPAY"].includes(activeMethod);
+    const isPos = canUsePos && mode === "POS";
+    const activeMethod = isPos
+      ? posPayType === "DIGITAL"
+        ? posDigitalId
+        : posPayType
+      : paymentMethod;
 
-    if (!isPos && isDigital && !paymentSlipUrl && !transactionId.trim()) {
-      toast.error(
-        lang === "my"
-          ? "⚠️ ငွေလွှဲပြေစာ (Screenshot) တင်ပေးပါ သို့မဟုတ် Transaction ID (နောက်ဆုံး ၆ လုံး) ဖြည့်ပါ"
-          : "⚠️ Please upload payment slip or enter Transaction ID",
-      );
-      return;
+    const isDigital = ["KPAY", "WAVEPAY", "AYAPAY", "CBPAY"].includes(activeMethod);
+    if (!isPos && isDigital) {
+      const cleanTx = transactionId.trim();
+      if (!paymentSlipUrl && !cleanTx) {
+        toast.error(
+          lang === "my"
+            ? "⚠️ ငွေလွှဲပြေစာ (Screenshot) တင်ပေးပါ သို့မဟုတ် Transaction ID (နောက်ဆုံး ဂဏန်း ၆ လုံး) ဖြည့်ပါ"
+            : "⚠️ Please upload payment slip or enter 6-digit Transaction ID",
+        );
+        return;
+      }
+      if (cleanTx && !/^\d{6}$/.test(cleanTx)) {
+        toast.error(
+          lang === "my"
+            ? "⚠️ Transaction ID သည် နောက်ဆုံး ဂဏန်း (၆) လုံး အတိအကျ ဖြစ်ရပါမည် (ဥပမာ - 482910)"
+            : "⚠️ Transaction ID must be exactly 6 digits",
+        );
+        return;
+      }
     }
+
 
     setOrdering(true);
     try {
@@ -400,7 +537,17 @@ function CartSheet() {
           customerName: isPos ? customerName || "ဆိုင်တွင်းဝယ်သူ" : customerName,
           phone: isPos ? phone || "-" : phone,
           address: isPos ? "ဆိုင်ကောင်တာ (In-Store POS)" : address,
-          totalAmount: total,
+          discount: isPos ? Math.max(0, Number(discountAmount || 0)) : 0,
+          extraCharges: isPos ? Math.max(0, Number(extraCharges || 0)) : 0,
+          totalAmount: isPos
+            ? Math.max(
+                0,
+                total -
+                  Math.max(0, Number(discountAmount || 0)) +
+                  Math.max(0, Number(extraCharges || 0)),
+              )
+            : total,
+
           items: lines.map((l) => ({
             id: l.id,
             name: l.product.name.my,
@@ -416,7 +563,6 @@ function CartSheet() {
       if (res.ok && data.success) {
         const paid = Number(cashReceived || 0);
         const finalTotal = Number(data.totalAmount ?? total);
-
         setReceipt({
           slipNo: data.slipNo || `ORD-${String(data.orderId).padStart(4, "0")}`,
           createdAt: data.createdAt || new Date().toISOString(),
@@ -437,18 +583,36 @@ function CartSheet() {
               qty: l.qty,
               subtotal: l.qty * l.product.price,
             })),
+          discount: Math.max(0, Number(data.discount ?? (isPos ? discountAmount : 0) ?? 0)),
+          discountPct:
+            Number(data.discountPct ?? 0) ||
+            (Number(discountAmount || 0) > 0 && total > 0
+              ? Math.round((Number(discountAmount || 0) / total) * 1000) / 10
+              : 0),
+          extraCharges: Math.max(
+            0,
+            Number(data.extraCharges ?? (isPos ? extraCharges : 0) ?? 0),
+          ),
           totalAmount: finalTotal,
           cashReceived: paid > 0 ? paid : undefined,
           changeAmount: paid >= finalTotal ? paid - finalTotal : undefined,
         });
 
+
         toast.success(
-          lang === "my"
-            ? `✅ အော်ဒါ ${data.slipNo || "#" + data.orderId} အောင်မြင်စွာ တင်ပြီးပါပြီ!`
-            : `✅ Order #${data.orderId} placed successfully!`,
+          isPos
+            ? lang === "my"
+              ? `✅ ပြေစာ ${data.slipNo || "#" + data.orderId} ငွေရှင်းပြီးပါပြီ!`
+              : `✅ POS Sale #${data.orderId} completed!`
+            : lang === "my"
+              ? `✅ အော်ဒါ ${data.slipNo || "#" + data.orderId} အောင်မြင်စွာ တင်ပြီးပါပြီ!`
+              : `✅ Order #${data.orderId} placed successfully!`,
         );
+
         clear();
         setCashReceived("");
+        setDiscountAmount("");
+        setExtraCharges("");
         setTransactionId("");
         setPaymentSlipUrl("");
         if (!user) {
@@ -464,67 +628,91 @@ function CartSheet() {
     }
     setOrdering(false);
   };
-
   const handlePrintSlip = () => {
     if (!receipt) return;
-    const win = window.open("", "_blank", "width=420,height=650");
-    if (!win) return;
-    win.document.write(`
+    const disc = Number(receipt.discount || 0);
+    const chg = Number(receipt.extraCharges || 0);
+    const subTotal = receipt.totalAmount + disc - chg;
+
+    const itemRows = receipt.items
+      .map(
+        (it) => `
+        <tr>
+          <td style="padding: 6px 0;">${it.name}</td>
+          <td style="padding: 6px 0; text-align: center; font-weight: bold;">${it.qty}</td>
+          <td style="padding: 6px 0; text-align: right;">${Number(it.subtotal).toLocaleString()} Ks</td>
+        </tr>`,
+      )
+      .join("");
+
+    const html = `
+      <!doctype html>
       <html>
         <head>
+          <meta charset="utf-8" />
           <title>Receipt ${receipt.slipNo}</title>
           <style>
-            body { font-family: sans-serif; padding: 16px; color: #111; max-width: 340px; margin: auto; }
-            h2 { text-align: center; margin: 0 0 4px; font-size: 18px; }
-            p.sub { text-align: center; margin: 0 0 12px; font-size: 12px; color: #555; }
-            .line { border-top: 1px dashed #999; margin: 10px 0; }
-            .row { display: flex; justify-content: space-between; font-size: 12px; margin: 4px 0; }
-            .bold { font-weight: bold; }
-            table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
-            th, td { text-align: left; padding: 4px 0; }
-            th.r, td.r { text-align: right; }
-            .total { font-size: 15px; font-weight: bold; margin-top: 6px; }
+            body { font-family: sans-serif; width: 320px; margin: 0 auto; padding: 16px; color: #111; }
+            .center { text-align: center; }
+            .line { border-top: 1px dashed #666; margin: 10px 0; }
+            .row { display: flex; justify-content: space-between; font-size: 13px; margin: 4px 0; }
+            table { width: 100%; border-collapse: collapse; font-size: 13px; }
+            th { border-bottom: 1px dashed #666; padding-bottom: 6px; font-size: 12px; }
           </style>
         </head>
         <body>
-          <h2>Lèyar Market (လယ်ယာဈေး)</h2>
-          <p class="sub">စိုက်ပျိုးရေးဆေးနှင့် ကိရိယာ အရောင်းပြေစာ</p>
+          <div class="center">
+            <h2 style="margin: 0;">Lèyar Market (လယ်ယာဈေး)</h2>
+            <p style="margin: 4px 0 0; font-size: 12px; color: #555;">စိုက်ပျိုးရေးဆေးနှင့် ကိရိယာ အရောင်းပြေစာ</p>
+          </div>
           <div class="line"></div>
-          <div class="row"><span>Slip No:</span><span class="bold">${receipt.slipNo}</span></div>
+          <div class="row"><span>Slip No:</span><b>${receipt.slipNo}</b></div>
           <div class="row"><span>ရက်စွဲ:</span><span>${new Date(receipt.createdAt).toLocaleString("en-GB")}</span></div>
-          <div class="row"><span>ငွေပေးချေမှု:</span><span class="bold">${receipt.paymentMethod}</span></div>
-          ${receipt.transactionId ? `<div class="row"><span>Ref / Txn ID:</span><span>${receipt.transactionId}</span></div>` : ""}
+          <div class="row"><span>ငွေပေးချေမှု:</span><b>${receipt.paymentMethod}</b></div>
+          ${receipt.transactionId ? `<div class="row"><span>Ref / Txn ID:</span><b>${receipt.transactionId}</b></div>` : ""}
           <div class="row"><span>ဝယ်သူ:</span><span>${receipt.customerName}</span></div>
           <div class="row"><span>ဖုန်း:</span><span>${receipt.phone}</span></div>
           <div class="line"></div>
           <table>
-            <thead><tr><th>ပစ္စည်း</th><th class="r">ဦးရေ</th><th class="r">သင့်ငွေ</th></tr></thead>
-            <tbody>
-              ${receipt.items
-                .map(
-                  (it) =>
-                    `<tr><td>${it.name}</td><td class="r">${it.qty}</td><td class="r">${Number(it.subtotal).toLocaleString()} Ks</td></tr>`,
-                )
-                .join("")}
-            </tbody>
+            <thead>
+              <tr>
+                <th style="text-align: left;">ပစ္စည်း</th>
+                <th style="text-align: center;">အရေအတွက်</th>
+                <th style="text-align: right;">သင့်ငွေ</th>
+              </tr>
+            </thead>
+            <tbody>${itemRows}</tbody>
           </table>
           <div class="line"></div>
-          <div class="row total"><span>စုစုပေါင်း:</span><span>${Number(receipt.totalAmount).toLocaleString()} ကျပ်</span></div>
-          ${receipt.cashReceived ? `<div class="row"><span>ပေးငွေ:</span><span>${Number(receipt.cashReceived).toLocaleString()} ကျပ်</span></div>` : ""}
-          ${receipt.changeAmount !== undefined ? `<div class="row bold"><span>ပြန်အမ်းငွေ:</span><span>${Number(receipt.changeAmount).toLocaleString()} ကျပ်</span></div>` : ""}
+          <div class="row"><span>မူရင်း ကျသင့်ငွေ (Subtotal):</span><b>${subTotal.toLocaleString()} ကျပ်</b></div>
+          <div class="row"><span>လျှော့ဈေး (Discount ${receipt.discountPct ? receipt.discountPct + "%" : ""}):</span><span>- ${disc.toLocaleString()} ကျပ်</span></div>
+          <div class="row"><span>${receipt.orderChannel === "POS" ? "ပို့ခ / တင်ချခ (Charges):" : "ပို့ဆောင်ခ (Delivery Fee):"}</span><span>+ ${chg.toLocaleString()} ကျပ်</span></div>
           <div class="line"></div>
-          <p class="sub">ဝယ်ယူအားပေးမှုကို ကျေးဇူးတင်ပါသည်</p>
-          <script>window.onload = function() { window.print(); }</script>
+          <div class="row" style="font-size: 16px; font-weight: bold;">
+            <span>စုစုပေါင်း:</span>
+            <span>${Number(receipt.totalAmount).toLocaleString()} ကျပ်</span>
+          </div>
+          ${receipt.cashReceived !== undefined ? `<div class="row"><span>ပေးငွေ (Cash):</span><span>${Number(receipt.cashReceived).toLocaleString()} ကျပ်</span></div>` : ""}
+          ${receipt.changeAmount !== undefined ? `<div class="row"><span>ပြန်အမ်းငွေ (Change):</span><b>${Number(receipt.changeAmount).toLocaleString()} ကျပ်</b></div>` : ""}
+          <div class="line"></div>
+          <p class="center" style="font-size: 12px; color: #555; margin-top: 12px;">ဝယ်ယူအားပေးမှုကို အထူးပင်ကျေးဇူးတင်ရှိပါသည်</p>
+          <script>window.onload = () => { window.print(); };</script>
         </body>
       </html>
-    `);
-    win.document.close();
+    `;
+
+    const win = window.open("", "_blank", "width=400,height=650");
+    if (win) {
+      win.document.write(html);
+      win.document.close();
+    }
   };
+
 
   const selectedPay = payAccounts.find((p) => p.id === paymentMethod) || payAccounts[0];
   const changeDue = Number(cashReceived || 0) - total;
 
-   return (
+  return (
     <Dialog
       open={open}
       onOpenChange={(val) => {
@@ -533,7 +721,7 @@ function CartSheet() {
       }}
     >
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="relative cursor-pointer">
+        <Button variant="outline" size="sm" className="relative h-9 cursor-pointer">
           <ShoppingBasket className="size-4" />
           <span className="hidden sm:inline">{t("cart")}</span>
           {count > 0 && (
@@ -544,15 +732,16 @@ function CartSheet() {
         </Button>
       </DialogTrigger>
 
-            {/* True Full-Screen Checkout Modal */}
-      <DialogContent className="fixed inset-0 top-0 left-0 flex h-screen w-screen max-w-none translate-x-0 translate-y-0 flex-col overflow-hidden rounded-none border-0 bg-card p-0 shadow-2xl sm:max-w-none">
-        <DialogHeader className="flex flex-row items-center justify-between border-b bg-secondary/25 px-6 py-4 pr-14 sm:px-8">
+      {/* True Full-Screen Responsive Checkout Modal */}
+      <DialogContent className="fixed inset-0 top-0 left-0 flex h-[100dvh] w-screen max-w-none translate-x-0 translate-y-0 flex-col overflow-hidden rounded-none border-0 bg-card p-0 shadow-2xl sm:max-w-none">
+        {/* 1. Responsive Header */}
+        <DialogHeader className="flex shrink-0 flex-col gap-3 border-b bg-secondary/25 px-4 py-3.5 pr-12 sm:px-8 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-500">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-500">
               <ShoppingBasket className="size-5" />
             </div>
-            <div>
-              <DialogTitle className="text-lg font-extrabold sm:text-xl">
+            <div className="text-left">
+              <DialogTitle className="text-base font-extrabold leading-snug sm:text-xl">
                 {lang === "my" ? "ဈေးဝယ်ခြင်းတောင်းနှင့် ငွေပေးချေမှု" : "Shopping Cart & Checkout"}
               </DialogTitle>
               <p className="mt-0.5 text-xs text-muted-foreground">
@@ -563,16 +752,18 @@ function CartSheet() {
             </div>
           </div>
 
-                   {canUsePos && (
-            <div className="flex flex-wrap rounded-xl border bg-background p-1 text-xs shadow-sm">
+          {canUsePos && (
+            <div className="flex w-full items-center gap-1 overflow-x-auto rounded-xl border bg-background p-1 text-xs shadow-sm lg:w-auto">
               <button
                 type="button"
                 onClick={() => {
                   setReceipt(null);
                   setMode("ONLINE");
                 }}
-                className={`cursor-pointer rounded-lg px-3.5 py-1.5 font-bold transition ${
-                  mode === "ONLINE" ? "bg-primary text-primary-foreground" : "text-muted-foreground"
+                className={`shrink-0 cursor-pointer rounded-lg px-3 py-1.5 font-bold transition ${
+                  mode === "ONLINE"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 {lang === "my" ? "Online အော်ဒါ" : "Online Order"}
@@ -583,8 +774,10 @@ function CartSheet() {
                   setReceipt(null);
                   setMode("POS");
                 }}
-                className={`cursor-pointer rounded-lg px-3.5 py-1.5 font-bold transition ${
-                  mode === "POS" ? "bg-emerald-600 text-white" : "text-muted-foreground"
+                className={`shrink-0 cursor-pointer rounded-lg px-3 py-1.5 font-bold transition ${
+                  mode === "POS"
+                    ? "bg-emerald-600 text-white"
+                    : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 {lang === "my" ? "ဆိုင်တွင်း POS" : "In-Store POS"}
@@ -596,7 +789,7 @@ function CartSheet() {
                   setMode("ORDERS_LIST");
                   fetchOnlineOrdersList();
                 }}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3.5 py-1.5 font-bold transition ${
+                className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 font-bold transition ${
                   mode === "ORDERS_LIST"
                     ? "bg-amber-400 text-zinc-950"
                     : "text-muted-foreground hover:text-foreground"
@@ -609,7 +802,7 @@ function CartSheet() {
                     o.paymentStatus !== "verified" &&
                     o.paymentStatus !== "rejected",
                 ).length > 0 && (
-                  <span className="rounded-full bg-rose-600 px-1.5 py-0.2 text-[10px] font-extrabold text-white">
+                  <span className="rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
                     {
                       onlineOrders.filter(
                         (o) =>
@@ -623,24 +816,30 @@ function CartSheet() {
               </button>
             </div>
           )}
-
         </DialogHeader>
-
-        {/* Digital Voucher Slip */}
+              {/* 2. Digital Voucher Slip */}
         {receipt ? (
-          <div className="flex flex-1 flex-col items-center justify-center overflow-auto p-6">
-            <div className="w-full max-w-md rounded-3xl border border-emerald-500/30 bg-secondary/25 p-6 text-sm shadow-lg">
+          <div className="flex-1 overflow-y-auto px-4 pt-6 pb-20 sm:px-6">
+            <div className="mx-auto w-full max-w-lg rounded-3xl border border-emerald-500/35 bg-secondary/25 p-6 text-sm shadow-xl sm:p-7">
               <div className="mb-4 flex items-center justify-between border-b border-dashed pb-4">
-                <div className="flex items-center gap-2.5">
-                  <CheckCircle2 className="size-7 text-emerald-500" />
+                <div className="flex items-center gap-3">
+                  <CheckCircle2 className="size-7 shrink-0 text-emerald-500" />
                   <div>
-                    <p className="font-bold text-foreground">
-                      {lang === "my" ? "အော်ဒါ အတည်ပြုပြီးပါပြီ" : "Order Confirmed"}
+                    <p className="text-base font-extrabold leading-relaxed text-foreground">
+                      {receipt.orderChannel === "POS"
+                        ? lang === "my"
+                          ? "ငွေရှင်းပြီးပါပြီ (အရောင်းပြေစာ)"
+                          : "Sale Completed (POS Receipt)"
+                        : lang === "my"
+                          ? "အော်ဒါ အတည်ပြုပြီးပါပြီ"
+                          : "Order Confirmed"}
                     </p>
-                    <p className="font-mono text-base font-extrabold text-primary">{receipt.slipNo}</p>
+                    <p className="font-mono text-base font-extrabold text-primary">
+                      {receipt.slipNo}
+                    </p>
                   </div>
                 </div>
-                <span className="rounded-lg bg-primary/15 px-3 py-1 text-xs font-bold text-primary">
+                <span className="rounded-lg bg-primary/15 px-3 py-1 text-xs font-extrabold text-primary">
                   {receipt.paymentMethod}
                 </span>
               </div>
@@ -663,44 +862,100 @@ function CartSheet() {
                 {receipt.transactionId && (
                   <div className="flex justify-between">
                     <span>Transaction ID:</span>
-                    <span className="font-mono font-bold text-emerald-500">{receipt.transactionId}</span>
+                    <span className="font-mono font-bold text-emerald-500">
+                      {receipt.transactionId}
+                    </span>
                   </div>
                 )}
               </div>
 
               <div className="my-4 border-t border-dashed border-border" />
 
-              <div className="max-h-44 space-y-2 overflow-auto text-xs">
+              {/* ပစ္စည်းစာရင်း (ဘယ် - ပစ္စည်းအမည် | အလယ် - အရေအတွက် ထင်ရှားစွာ | ညာ - သင့်ငွေ) */}
+              <div className="max-h-56 space-y-3 overflow-auto pr-1">
                 {receipt.items.map((it, idx) => (
-                  <div key={idx} className="flex items-center justify-between">
-                    <div>
-                      <p className="font-semibold text-foreground">{it.name}</p>
-                      <p className="text-[11px] text-muted-foreground">
-                        {money(it.price, lang)} × {num(it.qty, lang)}
-                      </p>
+                  <div
+                    key={idx}
+                    className="grid grid-cols-12 items-center gap-2 rounded-xl bg-background/40 px-3 py-2"
+                  >
+                    <div className="col-span-6 min-w-0">
+                      <p className="truncate text-sm font-extrabold text-foreground">{it.name}</p>
+                      <p className="text-xs text-muted-foreground">{money(it.price, lang)}</p>
                     </div>
-                    <span className="font-bold text-foreground">{money(it.subtotal, lang)}</span>
+
+                    <div className="col-span-2 text-center">
+                      <span className="inline-block rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-sm font-black text-emerald-400">
+                        × {num(it.qty, lang)}
+                      </span>
+                    </div>
+
+                    <div className="col-span-4 text-right font-mono text-sm font-extrabold text-foreground">
+                      {money(it.subtotal, lang)}
+                    </div>
                   </div>
                 ))}
               </div>
 
               <div className="my-4 border-t border-dashed border-border" />
 
-              <div className="space-y-1.5 text-sm">
-                <div className="flex justify-between text-base font-extrabold text-primary">
-                  <span>{lang === "my" ? "စုစုပေါင်း ကျသင့်ငွေ" : "Total Amount"}</span>
-                  <span>{money(receipt.totalAmount, lang)}</span>
+              {/* ငွေစာရင်း အကျဉ်းချုပ် */}
+              <div className="space-y-2.5">
+                {/* ၁။ မူရင်း ကျသင့်ငွေ (Subtotal - ဖောင့်ပိုကြီးထားသည်) */}
+                                {/* ၁။ မူရင်း ကျသင့်ငွေ နှင့် စုစုပေါင်း ကျသင့်ငွေ နှိုင်းယှဉ်ပြသမှု */}
+                <div className="space-y-1.5 rounded-2xl border border-emerald-500/25 bg-background/50 p-3.5">
+                  <div className="flex items-center justify-between text-base font-extrabold text-foreground">
+                    <span>{lang === "my" ? "မူရင်း ကျသင့်ငွေ (Subtotal):" : "Subtotal:"}</span>
+                    <span className="font-mono">
+                      {money(
+                        receipt.totalAmount +
+                          (receipt.discount || 0) -
+                          (receipt.extraCharges || 0),
+                        lang,
+                      )}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between border-t border-dashed border-border pt-1.5 text-base font-black text-emerald-400">
+                    <span>{lang === "my" ? "စုစုပေါင်း ကျသင့်ငွေ:" : "Total Amount:"}</span>
+                    <span className="font-mono">{money(receipt.totalAmount, lang)}</span>
+                  </div>
                 </div>
+
+
+                {/* လျှော့ဈေးနှင့် ပို့ဆောင်ခ */}
+                <div className="flex justify-between pt-1 text-xs font-bold text-amber-500">
+                  <span>
+                    {lang === "my"
+                      ? `လျှော့ဈေး (Discount ${receipt.discountPct ? receipt.discountPct + "%" : ""}):`
+                      : `Discount (${receipt.discountPct || 0}%):`}
+                  </span>
+                  <span className="font-mono">- {money(receipt.discount || 0, lang)}</span>
+                </div>
+
+                <div className="flex justify-between text-xs font-bold text-sky-400">
+                  <span>
+                    {receipt.orderChannel === "POS"
+                      ? lang === "my"
+                        ? "ပို့ခ / တင်ချခ (Charges):"
+                        : "Extra Charges:"
+                      : lang === "my"
+                        ? "ပို့ဆောင်ခ (Delivery Fee):"
+                        : "Delivery Fee:"}
+                  </span>
+                  <span className="font-mono">+ {money(receipt.extraCharges || 0, lang)}</span>
+                </div>
+
                 {receipt.cashReceived !== undefined && (
-                  <div className="flex justify-between text-xs text-muted-foreground">
-                    <span>{lang === "my" ? "ပေးငွေ (Cash)" : "Cash Received"}</span>
-                    <span className="font-semibold text-foreground">{money(receipt.cashReceived, lang)}</span>
+                  <div className="flex items-center justify-between border-t border-dashed border-border pt-2 text-base font-extrabold text-foreground">
+                    <span>{lang === "my" ? "ပေးငွေ (Cash):" : "Cash Received:"}</span>
+                    <span className="font-mono">{money(receipt.cashReceived, lang)}</span>
                   </div>
                 )}
+
                 {receipt.changeAmount !== undefined && (
-                  <div className="flex justify-between text-xs font-bold text-emerald-500">
-                    <span>{lang === "my" ? "ပြန်အမ်းငွေ (Change)" : "Change Due"}</span>
-                    <span>{money(receipt.changeAmount, lang)}</span>
+                  <div className="flex items-center justify-between text-base font-extrabold text-sky-400">
+                    <span>{lang === "my" ? "ပြန်အမ်းငွေ (Change):" : "Change Due:"}</span>
+                    <span className="font-mono">{money(receipt.changeAmount, lang)}</span>
                   </div>
                 )}
               </div>
@@ -709,7 +964,7 @@ function CartSheet() {
                 <Button
                   type="button"
                   onClick={handlePrintSlip}
-                  className="h-11 flex-1 cursor-pointer rounded-xl bg-emerald-600 text-sm font-bold text-white hover:bg-emerald-500"
+                  className="h-12 flex-1 cursor-pointer rounded-xl bg-emerald-600 text-sm font-bold text-white hover:bg-emerald-500"
                 >
                   <Printer className="mr-2 size-4" />
                   {lang === "my" ? "Slip Print ထုတ်မည်" : "Print Receipt"}
@@ -719,24 +974,25 @@ function CartSheet() {
                   variant="outline"
                   onClick={() => {
                     setReceipt(null);
-                    setOpen(false);
                   }}
-                  className="h-11 cursor-pointer rounded-xl px-5 text-sm font-semibold"
+                  className="h-12 cursor-pointer rounded-xl px-5 text-sm font-semibold"
                 >
                   {lang === "my" ? "ပိတ်မည်" : "Close"}
                 </Button>
               </div>
             </div>
           </div>
-           ) : mode === "ORDERS_LIST" ? (
-          /* စာရင်းကိုင်အတွက် Online အော်ဒါစာရင်း (တစ်ယောက်ချင်း List) */
-          <div className="flex flex-1 flex-col overflow-hidden p-6 sm:p-8">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap gap-2">
+        ) : mode === "ORDERS_LIST" ? (
+
+
+          /* 3. Online အော်ဒါစာရင်း */
+          <div className="flex flex-1 flex-col overflow-hidden p-4 pb-24 sm:p-8">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
                 <button
                   type="button"
                   onClick={() => setOrderFilter("ALL")}
-                  className={`h-9 cursor-pointer rounded-xl px-3.5 text-xs font-bold transition ${
+                  className={`h-9 shrink-0 cursor-pointer rounded-xl px-3.5 text-xs font-bold transition ${
                     orderFilter === "ALL"
                       ? "bg-emerald-500 text-zinc-950"
                       : "border bg-secondary/50 text-foreground"
@@ -749,24 +1005,24 @@ function CartSheet() {
                 <button
                   type="button"
                   onClick={() => setOrderFilter("PENDING")}
-                  className={`h-9 cursor-pointer rounded-xl px-3.5 text-xs font-bold transition ${
+                  className={`h-9 shrink-0 cursor-pointer rounded-xl px-3.5 text-xs font-bold transition ${
                     orderFilter === "PENDING"
                       ? "bg-amber-400 text-zinc-950"
                       : "border bg-secondary/50 text-foreground"
                   }`}
                 >
-                  {lang === "my" ? "စစ်ဆေးရန် / ငွေရှင်းရန်ကျန်" : "Pending / Unpaid"}
+                  {lang === "my" ? "စစ်ဆေးရန် / ကျန်" : "Pending"}
                 </button>
                 <button
                   type="button"
                   onClick={() => setOrderFilter("VERIFIED")}
-                  className={`h-9 cursor-pointer rounded-xl px-3.5 text-xs font-bold transition ${
+                  className={`h-9 shrink-0 cursor-pointer rounded-xl px-3.5 text-xs font-bold transition ${
                     orderFilter === "VERIFIED"
                       ? "bg-sky-400 text-zinc-950"
                       : "border bg-secondary/50 text-foreground"
                   }`}
                 >
-                  {lang === "my" ? "ငွေရှင်းပြီး (Verified)" : "Verified"}
+                  {lang === "my" ? "ငွေရှင်းပြီး" : "Verified"}
                 </button>
               </div>
 
@@ -778,13 +1034,7 @@ function CartSheet() {
                 disabled={loadingOrders}
                 className="h-9 cursor-pointer rounded-xl text-xs font-bold"
               >
-                {loadingOrders
-                  ? lang === "my"
-                    ? "စာရင်းဆွဲနေသည်..."
-                    : "Refreshing..."
-                  : lang === "my"
-                    ? "စာရင်းပြန်စစ်မည်"
-                    : "Refresh List"}
+                {loadingOrders ? "..." : lang === "my" ? "စာရင်းပြန်စစ်မည်" : "Refresh"}
               </Button>
             </div>
 
@@ -805,141 +1055,140 @@ function CartSheet() {
                 if (filtered.length === 0) {
                   return (
                     <div className="flex h-64 flex-col items-center justify-center text-center text-sm text-muted-foreground">
-                      {lang === "my"
-                        ? "Online အော်ဒါ စာရင်း မရှိသေးပါ။"
-                        : "No online orders found."}
+                      {lang === "my" ? "Online အော်ဒါ စာရင်း မရှိသေးပါ။" : "No online orders found."}
                     </div>
                   );
                 }
 
                 return (
-                  <table className="w-full text-left text-sm">
-                    <thead className="sticky top-0 border-b bg-muted/80 text-xs uppercase text-muted-foreground backdrop-blur-sm">
-                      <tr>
-                        <th className="px-4 py-3">Slip No</th>
-                        <th className="px-4 py-3">
-                          {lang === "my" ? "ဝယ်သူ / လိပ်စာ" : "Customer"}
-                        </th>
-                        <th className="px-4 py-3">
-                          {lang === "my" ? "မှာယူသည့်ပစ္စည်းများ" : "Items"}
-                        </th>
-                        <th className="px-4 py-3">
-                          {lang === "my" ? "ငွေချေပုံ & Slip" : "Payment & Slip"}
-                        </th>
-                        <th className="px-4 py-3 text-right">
-                          {lang === "my" ? "ကျသင့်ငွေ" : "Total"}
-                        </th>
-                        <th className="px-4 py-3 text-right">
-                          {lang === "my" ? "လုပ်ဆောင်ချက်" : "Actions"}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y">
-                      {filtered.map((o) => {
-                        const isVerified = o.paymentStatus === "verified";
-                        const isRejected = o.paymentStatus === "rejected";
-                        return (
-                          <tr key={o.id} className="hover:bg-muted/30">
-                            <td className="px-4 py-3 font-mono text-xs font-bold text-emerald-500">
-                              ORD-{String(o.id).padStart(4, "0")}
-                              <div className="mt-0.5 text-[11px] font-normal text-muted-foreground">
-                                {o.createdAt
-                                  ? new Date(o.createdAt).toLocaleDateString("en-GB")
-                                  : ""}
-                              </div>
-                            </td>
-
-                            <td className="px-4 py-3">
-                              <p className="font-bold text-foreground">{o.customerName}</p>
-                              <p className="font-mono text-xs text-muted-foreground">{o.phone}</p>
-                              <p className="mt-0.5 text-xs text-muted-foreground">{o.address}</p>
-                            </td>
-
-                            <td className="px-4 py-3 text-xs">
-                              <ul className="space-y-1">
-                                {(o.items || []).map((it: any, idx: number) => (
-                                  <li key={idx} className="flex items-center gap-1.5">
-                                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                                    <span className="font-medium">
-                                      {lang === "my" ? it.nameMy || it.name : it.nameEn || it.name}
+                  <div className="min-w-[720px]">
+                    <table className="w-full text-left text-sm">
+                      <thead className="sticky top-0 border-b bg-muted/80 text-xs uppercase text-muted-foreground backdrop-blur-sm">
+                        <tr>
+                          <th className="px-4 py-3">Slip No</th>
+                          <th className="px-4 py-3">{lang === "my" ? "ဝယ်သူ / လိပ်စာ" : "Customer"}</th>
+                          <th className="px-4 py-3">
+                            {lang === "my" ? "မှာယူသည့်ပစ္စည်းများ" : "Items"}
+                          </th>
+                          <th className="px-4 py-3">
+                            {lang === "my" ? "ငွေချေပုံ & Slip" : "Payment & Slip"}
+                          </th>
+                          <th className="px-4 py-3 text-right">
+                            {lang === "my" ? "ကျသင့်ငွေ" : "Total"}
+                          </th>
+                          <th className="px-4 py-3 text-right">
+                            {lang === "my" ? "လုပ်ဆောင်ချက်" : "Actions"}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y">
+                        {filtered.map((o) => {
+                          const isVerified = o.paymentStatus === "verified";
+                          const isRejected = o.paymentStatus === "rejected";
+                          return (
+                            <tr key={o.id} className="hover:bg-muted/30">
+                              <td className="px-4 py-3 font-mono text-xs font-bold text-emerald-500">
+                                ORD-{String(o.id).padStart(4, "0")}
+                                <div className="mt-0.5 text-[11px] font-normal text-muted-foreground">
+                                  {o.createdAt
+                                    ? new Date(o.createdAt).toLocaleDateString("en-GB")
+                                    : ""}
+                                </div>
+                              </td>                              <td className="px-4 py-3">
+                                <p className="font-bold text-foreground">{o.customerName}</p>
+                                <p className="font-mono text-xs text-muted-foreground">{o.phone}</p>
+                                <p className="mt-0.5 text-xs text-muted-foreground">{o.address}</p>
+                              </td>
+                              <td className="px-4 py-3 text-xs">
+                                <ul className="space-y-1">
+                                  {(o.items || []).map((it: any, idx: number) => (
+                                    <li key={idx} className="flex items-center gap-1.5">
+                                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                                      <span className="font-medium">
+                                        {lang === "my"
+                                          ? it.nameMy || it.name
+                                          : it.nameEn || it.name}
+                                      </span>
+                                      <span className="font-bold text-emerald-500">× {it.qty}</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </td>
+                              <td className="px-4 py-3 text-xs">
+                                <div className="space-y-1.5">
+                                  <span className="inline-block rounded-md bg-secondary px-2 py-0.5 font-bold">
+                                    {o.paymentMethod || "COD"}
+                                  </span>
+                                  {o.transactionId && (
+                                    <p className="font-mono text-[11px] text-emerald-500">
+                                      ID: {o.transactionId}
+                                    </p>
+                                  )}
+                                  {o.paymentSlipUrl && (
+                                    <a
+                                      href={o.paymentSlipUrl}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      onClick={(e) => e.stopPropagation()}
+                                      className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-500 hover:underline"
+                                    >
+                                      🔍 {lang === "my" ? "ငွေလွှဲပြေစာ ကြည့်ရန်" : "View Slip"}
+                                    </a>
+                                  )}
+                                </div>
+                              </td>
+                              <td className="px-4 py-3 text-right font-mono text-sm font-extrabold">
+                                {Number(o.totalAmount).toLocaleString()} Ks
+                              </td>
+                              <td
+                                className="px-4 py-3 text-right"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <div className="flex flex-wrap items-center justify-end gap-1.5">
+                                  {!isVerified && !isRejected && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleVerifyOrder(o.id, "verified")}
+                                      className="h-9 cursor-pointer rounded-xl bg-emerald-500 px-3 text-xs font-extrabold text-zinc-950 transition hover:bg-emerald-400"
+                                    >
+                                      {lang === "my" ? "ငွေရှင်းအတည်ပြုမည်" : "Verify Paid"}
+                                    </button>
+                                  )}
+                                  {isVerified && (
+                                    <span className="rounded-xl border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-1 text-xs font-bold text-emerald-500">
+                                      {lang === "my" ? "ငွေရပြီး" : "Paid"}
                                     </span>
-                                    <span className="font-bold text-emerald-500">× {it.qty}</span>
-                                  </li>
-                                ))}
-                              </ul>
-                            </td>
-
-                            <td className="px-4 py-3 text-xs">
-                              <div className="space-y-1.5">
-                                <span className="inline-block rounded-md bg-secondary px-2 py-0.5 font-bold">
-                                  {o.paymentMethod || "COD"}
-                                </span>
-                                {o.transactionId && (
-                                  <p className="font-mono text-[11px] text-emerald-500">
-                                    ID: {o.transactionId}
-                                  </p>
-                                )}
-                                {o.paymentSlipUrl && (
-                                  <a
-                                    href={o.paymentSlipUrl}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-500 hover:underline"
-                                  >
-                                    🔍 {lang === "my" ? "ငွေလွှဲပြေစာ ကြည့်ရန်" : "View Slip"}
-                                  </a>
-                                )}
-                              </div>
-                            </td>
-
-                            <td className="px-4 py-3 text-right font-mono text-sm font-extrabold">
-                              {Number(o.totalAmount).toLocaleString()} Ks
-                            </td>
-
-                            <td className="px-4 py-3 text-right">
-                              <div className="flex flex-wrap items-center justify-end gap-1.5">
-                                {!isVerified && !isRejected && (
+                                  )}
                                   <button
                                     type="button"
-                                    onClick={() => handleVerifyOrder(o.id, "verified")}
-                                    className="h-8 cursor-pointer rounded-xl bg-emerald-500 px-3 text-xs font-extrabold text-zinc-950 transition hover:bg-emerald-400"
+                                    onClick={() => handlePrintExistingOrder(o)}
+                                    className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-xl border bg-secondary px-2.5 text-xs font-bold hover:bg-secondary/80"
                                   >
-                                    {lang === "my" ? "ငွေရှင်းအတည်ပြုမည်" : "Verify Paid"}
+                                    <Printer className="size-3.5" />
+                                    <span>Check / Print</span>
                                   </button>
-                                )}
-                                {isVerified && (
-                                  <span className="rounded-xl border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-1 text-xs font-bold text-emerald-500">
-                                    {lang === "my" ? "ငွေရပြီး" : "Paid"}
-                                  </span>
-                                )}
-                                <button
-                                  type="button"
-                                  onClick={() => handlePrintExistingOrder(o)}
-                                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-xl border bg-secondary px-2.5 text-xs font-bold hover:bg-secondary/80"
-                                >
-                                  <Printer className="size-3.5" />
-                                  <span>Print</span>
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+                                </div>
+                              </td>
+                            </tr>
+
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
                 );
               })()}
             </div>
           </div>
         ) : (
-
-          <div className="grid flex-1 grid-cols-1 overflow-hidden lg:grid-cols-12">
-            {/* Left Column (7 Cols): Cart Items */}
-            <div className="flex flex-col overflow-hidden border-b p-6 sm:p-8 lg:col-span-7 lg:border-r lg:border-b-0">
+          /* 4. Cart & Checkout Body (Modern Real-World POS Layout with Clean Icons) */
+          <div className="flex flex-1 flex-col overflow-y-auto lg:grid lg:grid-cols-12 lg:overflow-hidden">
+            {/* ဘယ်ဘက်ခြမ်း (7 Cols): ပစ္စည်းစာရင်း သီးသန့် */}
+            <div className="flex flex-col border-b bg-background/40 p-4 sm:p-6 lg:col-span-7 lg:overflow-hidden lg:border-r lg:border-b-0">
               {canUsePos && mode === "POS" && (
                 <form onSubmit={handleBarcodeScan} className="mb-4">
                   <div className="relative flex items-center">
-                    <ScanBarcode className="pointer-events-none absolute left-3.5 size-5 text-emerald-500" />
+                    <ScanBarcode className="pointer-events-none absolute left-4 size-6 text-emerald-500" />
                     <input
                       type="text"
                       autoFocus
@@ -950,7 +1199,7 @@ function CartSheet() {
                           ? "USB Barcode Scanner ဖြင့် ဖတ်ပါ သို့မဟုတ် ပစ္စည်းကုဒ်/အမည် ရိုက်ထည့်ပါ..."
                           : "Scan USB Barcode or enter product code/name..."
                       }
-                      className="w-full rounded-2xl border-2 border-emerald-500/40 bg-emerald-950/15 py-2.5 pr-4 pl-11 text-sm font-semibold focus:border-emerald-500 focus:outline-none"
+                      className="h-14 w-full rounded-2xl border-2 border-emerald-500/40 bg-card pr-4 pl-12 text-base font-bold shadow-xs focus:border-emerald-500 focus:outline-none"
                     />
                   </div>
                 </form>
@@ -958,31 +1207,33 @@ function CartSheet() {
 
               <div className="flex-1 space-y-3 overflow-auto pr-1">
                 {lines.length === 0 ? (
-                  <div className="flex h-full flex-col items-center justify-center rounded-2xl border border-dashed py-12 text-center">
-                    <ShoppingBasket className="mb-3 size-10 text-muted-foreground/50" />
-                    <p className="text-sm font-medium text-muted-foreground">{t("emptyCart")}</p>
+                  <div className="flex h-full min-h-[240px] flex-col items-center justify-center rounded-3xl border-2 border-dashed py-12 text-center">
+                    <ShoppingBasket className="mb-3 size-12 text-muted-foreground/50" />
+                    <p className="text-base font-bold text-muted-foreground">{t("emptyCart")}</p>
                   </div>
                 ) : (
                   lines.map((l) => (
                     <div
                       key={l.id}
-                      className="flex items-center justify-between gap-4 rounded-2xl border border-border/80 bg-background/60 p-4 transition hover:border-emerald-500/40"
+                      className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-4 shadow-xs transition hover:border-emerald-500/50"
                     >
-                      <div className="flex min-w-0 items-center gap-4">
+                      <div className="flex min-w-0 flex-1 items-center gap-4">
                         <img
                           src={l.product.image}
                           alt={l.product.name[lang]}
-                          className="size-16 shrink-0 rounded-xl border object-cover"
+                          className="size-16 shrink-0 rounded-2xl border object-cover sm:size-20"
                         />
-                        <div className="min-w-0">
-                          <p className="truncate text-base font-bold text-foreground">
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-base font-extrabold text-foreground sm:text-lg">
                             {l.product.name[lang]}
                           </p>
-                          <p className="mt-0.5 text-xs text-muted-foreground">
+                          <p className="mt-1 text-xs font-semibold text-muted-foreground sm:text-sm">
                             {lang === "my" ? "တစ်ခုဈေး:" : "Unit price:"}{" "}
-                            {money(l.product.price, lang)}
+                            <span className="font-mono font-bold text-foreground">
+                              {money(l.product.price, lang)}
+                            </span>
                           </p>
-                          <p className="mt-0.5 text-xs font-extrabold text-primary">
+                          <p className="mt-1 font-mono text-sm font-black text-emerald-500 sm:text-base">
                             {lang === "my" ? "သင့်ငွေ:" : "Subtotal:"}{" "}
                             {money(l.product.price * l.qty, lang)}
                           </p>
@@ -991,20 +1242,29 @@ function CartSheet() {
 
                       <div className="flex shrink-0 items-center gap-2">
                         <Button
+                          type="button"
                           size="icon"
                           variant="outline"
-                          className="size-9 cursor-pointer rounded-xl text-base font-bold"
+                          className="size-12 cursor-pointer rounded-xl border-2 text-xl font-black hover:border-rose-500 hover:text-rose-500"
                           onClick={() => setQty(l.id, l.qty - 1)}
                         >
                           −
                         </Button>
-                        <span className="w-7 text-center text-sm font-extrabold">
-                          {num(l.qty, lang)}
-                        </span>
+                        <input
+                          type="number"
+                          min="1"
+                          value={l.qty}
+                          onChange={(e) => {
+                            const val = Math.max(1, Number(e.target.value || 1));
+                            setQty(l.id, val);
+                          }}
+                          className="h-12 w-16 rounded-xl border-2 border-border bg-background text-center font-mono text-base font-black text-foreground outline-none focus:border-emerald-500"
+                        />
                         <Button
+                          type="button"
                           size="icon"
                           variant="outline"
-                          className="size-9 cursor-pointer rounded-xl text-base font-bold"
+                          className="size-12 cursor-pointer rounded-xl border-2 text-xl font-black hover:border-emerald-500 hover:text-emerald-500"
                           onClick={() => setQty(l.id, l.qty + 1)}
                         >
                           +
@@ -1014,194 +1274,499 @@ function CartSheet() {
                   ))
                 )}
               </div>
-
-              <div className="mt-4 flex items-center justify-between rounded-2xl border bg-secondary/35 px-5 py-3.5">
-                <span className="text-sm font-bold text-muted-foreground">{t("total")}</span>
-                <span className="text-xl font-extrabold text-primary">{money(total, lang)}</span>
-              </div>
             </div>
 
-            {/* Right Column (5 Cols): Delivery & Branded Payment Methods */}
+            {/* ညာဘက်ခြမ်း (5 Cols): ငွေရှင်းကောင်တာ */}
             <form
               onSubmit={handleCheckout}
-              className="flex flex-col justify-between overflow-auto bg-secondary/10 p-6 sm:p-8 lg:col-span-5"
+              className="flex flex-col justify-between overflow-y-auto bg-card p-5 sm:p-7 lg:col-span-5"
             >
-              <div className="space-y-4">
-                {mode === "ONLINE" ? (
-                  <>
-                    <div className="space-y-2.5">
-                      <p className="text-xs font-extrabold tracking-wider text-primary uppercase">
-                        {lang === "my"
-                          ? "၁။ ပို့ဆောင်ရမည့် လိပ်စာနှင့် ဖုန်းနံပါတ်"
-                          : "1. Delivery Details"}
-                      </p>
-                      <input
-                        type="text"
-                        required
-                        placeholder={lang === "my" ? "မှာယူသူ အမည်" : "Full name"}
-                        value={customerName}
-                        onChange={(e) => setCustomerName(e.target.value)}
-                        className="h-11 w-full rounded-xl border border-emerald-500/30 bg-background px-4 text-sm outline-none focus:border-emerald-500"
-                      />
-                      <input
-                        type="tel"
-                        required
-                        placeholder={lang === "my" ? "ဖုန်းနံပါတ်" : "Phone number"}
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        className="h-11 w-full rounded-xl border border-emerald-500/30 bg-background px-4 text-sm outline-none focus:border-emerald-500"
-                      />
-                      <input
-                        type="text"
-                        required
-                        placeholder={
-                          lang === "my" ? "ကျေးရွာ / မြို့နယ် လိပ်စာ" : "Village / Township"
-                        }
-                        value={address}
-                        onChange={(e) => setAddress(e.target.value)}
-                        className="h-11 w-full rounded-xl border border-emerald-500/30 bg-background px-4 text-sm outline-none focus:border-emerald-500"
-                      />
+              {(() => {
+                const isPosActive = canUsePos && mode === "POS";
+                const dVal = isPosActive ? Math.max(0, Number(discountAmount || 0)) : 0;
+                const cVal = isPosActive ? Math.max(0, Number(extraCharges || 0)) : 0;
+                const dPct = total > 0 && dVal > 0 ? Math.round((dVal / total) * 1000) / 10 : 0;
+                const netTotal = Math.max(0, total - dVal + cVal);
+                const paidVal = Number(cashReceived || 0);
+                const changeDue = paidVal >= netTotal ? paidVal - netTotal : 0;
+
+                return (
+                  <div className="space-y-5">
+                                       {/* ၁။ ထင်ရှားသော ကျသင့်ငွေ ပြသမှု (Grand Total Card - ကျယ်ဝန်းထင်ရှားသော ဒီဇိုင်း) */}
+                    <div className="rounded-3xl border-2 border-emerald-500/45 bg-emerald-950/25 p-5 sm:p-6 shadow-inner">
+                      {/* Header Row */}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-2 text-sm font-extrabold tracking-wide text-emerald-400">
+                          <CheckCircle2 className="size-5 shrink-0" />
+                          <span>
+                            {isPosActive
+                              ? lang === "my"
+                                ? "ဆိုင်တွင်း အရောင်းကောင်တာ (POS)"
+                                : "IN-STORE POS TERMINAL"
+                              : lang === "my"
+                                ? "ONLINE အော်ဒါ ငွေရှင်းခြင်း"
+                                : "ONLINE CHECKOUT"}
+                          </span>
+                        </span>
+                        <span className="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/20 px-3 py-1 text-xs font-extrabold text-emerald-300">
+                          {lang === "my" ? "အသင့်" : "READY"}
+                        </span>
+                      </div>
+                      {/* စုစုပေါင်း ကျသင့်ငွေ (Net Total) */}
+                      <div className="mt-5 space-y-3">
+                        <p className="text-sm font-extrabold text-foreground/90 sm:text-base">
+                          {lang === "my" ? "စုစုပေါင်း ကျသင့်ငွေ (Net Total)" : "Net Total"}
+                        </p>
+                        <p className="whitespace-nowrap pt-1 font-mono text-4xl font-black leading-none tracking-tight text-emerald-400 sm:text-5xl">
+                          {money(netTotal, lang)}
+                        </p>
+                      </div>
+
+
+                      {/* မူရင်းကျသင့်ငွေ၊ လျှော့ဈေးနှင့် ပို့ခ (တစ်ကြောင်းစီ ကျယ်ကျယ်ပြန့်ပြန့်) */}
+                      {(dVal > 0 || cVal > 0) && (
+                        <div className="mt-4 space-y-2 border-t border-emerald-500/25 pt-3.5 text-sm sm:text-base">
+                          <div className="flex items-center justify-between">
+                            <span className="font-bold text-muted-foreground">
+                              {lang === "my" ? "မူရင်း ကျသင့်ငွေ (Subtotal):" : "Subtotal:"}
+                            </span>
+                            <span className="font-mono font-extrabold text-foreground">
+                              {money(total, lang)}
+                            </span>
+                          </div>
+
+                          {dVal > 0 && (
+                            <div className="flex items-center justify-between text-amber-400">
+                              <span className="font-bold">
+                                {lang === "my"
+                                  ? `လျှော့ဈေး (Discount - ${dPct}%):`
+                                  : `Discount (${dPct}%):`}
+                              </span>
+                              <span className="font-mono font-extrabold">
+                                - {money(dVal, lang)}
+                              </span>
+                            </div>
+                          )}
+
+                          {cVal > 0 && (
+                            <div className="flex items-center justify-between text-sky-400">
+                              <span className="font-bold">
+                                {lang === "my" ? "ပို့ခ / တင်ချခ (Charges):" : "Extra Charges:"}
+                              </span>
+                              <span className="font-mono font-extrabold">
+                                + {money(cVal, lang)}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
 
-                    {/* Myanmar Pay Selection with Real Brand Logos */}
-                    <div className="space-y-2.5">
-                      <p className="text-xs font-extrabold tracking-wider text-primary uppercase">
-                        {lang === "my"
-                          ? "၂။ ငွေပေးချေမှု နည်းလမ်း ရွေးချယ်ပါ"
-                          : "2. Select Payment Method"}
-                      </p>
-                      <div className="grid grid-cols-2 gap-2.5">
-                        {payAccounts.map((acc: any) => {
-                          const isSelected = paymentMethod === acc.id;
-                          return (
+
+                    {isPosActive ? (
+                      <>
+                        {/* ၂။ ငွေပေးချေမှု အမျိုးအစား (Icons များနှင့် ခလုတ်ကြီးကြီး ၃ ခု) */}
+                        <div className="space-y-2">
+                          <label className="text-xs font-extrabold tracking-wide text-muted-foreground uppercase">
+                            {lang === "my" ? "ငွေပေးချေမှု အမျိုးအစား" : "Payment Method"}
+                          </label>
+                          <div className="grid grid-cols-3 gap-2.5">
+                            <button
+                              type="button"
+                              onClick={() => setPosPayType("CASH")}
+                              className={`flex h-13 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 text-sm font-extrabold transition ${
+                                posPayType === "CASH"
+                                  ? "border-emerald-500 bg-emerald-500 text-zinc-950 shadow-md"
+                                  : "border-border bg-background text-foreground hover:bg-secondary"
+                              }`}
+                            >
+                              <Banknote className="size-5" />
+                              <span>{lang === "my" ? "ငွေသား" : "Cash"}</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => setPosPayType("DIGITAL")}
+                              className={`flex h-13 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 text-sm font-extrabold transition ${
+                                posPayType === "DIGITAL"
+                                  ? "border-sky-500 bg-sky-500 text-zinc-950 shadow-md"
+                                  : "border-border bg-background text-foreground hover:bg-secondary"
+                              }`}
+                            >
+                              <QrCode className="size-5" />
+                              <span>Pay / QR</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => setPosPayType("CREDIT")}
+                              className={`flex h-13 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 text-sm font-extrabold transition ${
+                                posPayType === "CREDIT"
+                                  ? "border-amber-400 bg-amber-400 text-zinc-950 shadow-md"
+                                  : "border-border bg-background text-foreground hover:bg-secondary"
+                              }`}
+                            >
+                              <Wallet className="size-5" />
+                              <span>{lang === "my" ? "အကြွေး" : "Credit"}</span>
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* QR / Mobile Pay */}
+                        {posPayType === "DIGITAL" && (
+                          <div className="space-y-3 rounded-2xl border border-sky-500/30 bg-sky-500/5 p-4 text-center">
+                            <div className="grid grid-cols-4 gap-2">
+                              {payAccounts.map((acc) => {
+                                const logoSrc =
+                                  acc.logoImage ||
+                                  `/payments/${String(acc.id || "").toLowerCase()}.png`;
+                                return (
+                                  <button
+                                    key={acc.id}
+                                    type="button"
+                                    onClick={() => setPosDigitalId(acc.id)}
+                                    className={`flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border py-2.5 px-1 text-xs font-extrabold transition ${
+                                      posDigitalId === acc.id
+                                        ? `${acc.color} ring-2 ring-primary/40 shadow-sm`
+                                        : "bg-background text-foreground hover:bg-secondary"
+                                    }`}
+                                  >
+                                    <img
+                                      src={logoSrc}
+                                      alt={acc.label}
+                                      onError={(e) => {
+                                        e.currentTarget.style.display = "none";
+                                      }}
+                                      className="size-6 rounded-md bg-white object-contain p-0.5"
+                                    />
+                                    <span>{acc.badgeText}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            {(() => {
+                              const posQr =
+                                payAccounts.find((p) => p.id === posDigitalId) || payAccounts[0];
+                              return (
+                                <div className="pt-2">
+                                  {posQr?.qrImage ? (
+                                    <img
+                                      src={posQr.qrImage}
+                                      alt="POS QR"
+                                      className="mx-auto size-56 rounded-2xl border-2 border-primary/20 bg-white object-contain p-2 shadow-md"
+                                    />
+                                  ) : (
+                                    <div className="mx-auto flex size-36 flex-col items-center justify-center rounded-xl border border-dashed bg-background text-muted-foreground">
+                                      <QrCode className="size-8" />
+                                      <span className="mt-1 text-xs font-bold">
+                                        {posQr?.label} QR
+                                      </span>
+                                    </div>
+                                  )}
+                                  <p className="mt-2 font-mono text-xs font-extrabold text-primary">
+                                    {posQr?.accountPhone} ({posQr?.accountName})
+                                  </p>
+                                </div>
+                              );
+                            })()}
+                          </div>
+                        )}
+
+                        {/* ၃။ ဝယ်သူ အချက်အလက် (Icons ပါသော Text Box များ) */}
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                          <div className="relative flex items-center">
+                            <User className="pointer-events-none absolute left-3.5 size-4 text-muted-foreground" />
+                            <input
+                              type="text"
+                              required={posPayType === "CREDIT"}
+                              placeholder={
+                                posPayType === "CREDIT"
+                                  ? lang === "my"
+                                    ? "အကြွေးယူသူ အမည် *"
+                                    : "Customer Name *"
+                                  : lang === "my"
+                                    ? "ဝယ်သူအမည် (ရွေးချယ်ရန်)"
+                                    : "Customer Name (Optional)"
+                              }
+                              value={customerName}
+                              onChange={(e) => setCustomerName(e.target.value)}
+                              className="h-12 w-full rounded-xl border-2 border-border bg-background pr-4 pl-10 text-sm font-semibold outline-none focus:border-emerald-500"
+                            />
+                          </div>
+
+                          <div className="relative flex items-center">
+                            <Phone className="pointer-events-none absolute left-3.5 size-4 text-muted-foreground" />
+                            <input
+                              type="tel"
+                              required={posPayType === "CREDIT"}
+                              placeholder={
+                                posPayType === "CREDIT"
+                                  ? lang === "my"
+                                    ? "ဖုန်းနံပါတ် *"
+                                    : "Phone Number *"
+                                  : lang === "my"
+                                    ? "ဖုန်းနံပါတ် (ရွေးချယ်ရန်)"
+                                    : "Phone (Optional)"
+                              }
+                              value={phone}
+                              onChange={(e) => setPhone(e.target.value)}
+                              className="h-12 w-full rounded-xl border-2 border-border bg-background pr-4 pl-10 font-mono text-sm font-semibold outline-none focus:border-emerald-500"
+                            />
+                          </div>
+                        </div>
+
+                        {/* ၄။ လျှော့ဈေး (Discount) နှင့် ပို့ခ / တင်ချခ (Charges) */}
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="flex flex-col gap-1.5">
+                            <div className="flex h-6 items-center justify-between gap-1">
+                              <label className="inline-flex items-center gap-1 truncate text-xs font-bold text-amber-500">
+                                <Percent className="size-3.5 shrink-0" />
+                                <span>{lang === "my" ? "လျှော့ဈေး" : "Discount"}</span>
+                              </label>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (!isAdmin) {
+                                    toast.error(
+                                      lang === "my"
+                                        ? `🔒 စာရင်းကိုင်သည် Auto Discount ကို ကိုယ်တိုင် ဖွင့်/ပိတ် ခွင့်မရှိပါ (${Number(autoMinAmount).toLocaleString()} Ks အထက်မှ အလိုအလျောက် ပွင့်ပါမည်)`
+                                        : `Only Admin can manually toggle Auto Discount`,
+                                    );
+                                    return;
+                                  }
+                                  if (autoDiscountEnabled) {
+                                    setAutoDiscountEnabled(false);
+                                    setDiscountAmount("");
+                                  } else {
+                                    setAutoDiscountEnabled(true);
+                                    const calc = Math.floor(
+                                      total * (Number(autoDiscountPct) / 100),
+                                    );
+                                    setDiscountAmount(calc > 0 ? String(calc) : "");
+                                  }
+                                }}
+                                className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide transition ${
+                                  !isAdmin ? "cursor-not-allowed opacity-90" : "cursor-pointer"
+                                } ${
+                                  autoDiscountEnabled
+                                    ? "bg-amber-400 text-zinc-950 shadow-xs"
+                                    : "border border-border bg-secondary/80 text-muted-foreground"
+                                }`}
+                              >
+                                {autoDiscountEnabled
+                                  ? `Auto: ON (${autoDiscountPct}%)`
+                                  : isAdmin
+                                    ? "Auto: OFF"
+                                    : "🔒 Auto: OFF"}
+                              </button>
+                            </div>
+                            <input
+                              type="number"
+                              min="0"
+                              max={Math.floor(total * (maxStaffDiscountPct / 100))}
+                              placeholder="0"
+                              value={discountAmount}
+                              onChange={(e) => {
+                                const raw = e.target.value;
+                                if (raw === "") {
+                                  setDiscountAmount("");
+                                  return;
+                                }
+                                const val = Math.max(0, Number(raw || 0));
+                                const maxAllowedDiscount = Math.floor(
+                                  total * (maxStaffDiscountPct / 100),
+                                );
+                                if (!isAdmin && val > maxAllowedDiscount) {
+                                  setDiscountAmount(String(maxAllowedDiscount));
+                                  toast.error(
+                                    lang === "my"
+                                      ? `စာရင်းကိုင်သည် အများဆုံး ${maxStaffDiscountPct}% (${maxAllowedDiscount.toLocaleString()} Ks) အထိသာ လျှော့ပေးခွင့်ရှိပါသည်`
+                                      : `Staff discount is capped at ${maxStaffDiscountPct}%`,
+                                  );
+                                  return;
+                                }
+                                setDiscountAmount(String(val));
+                              }}
+                              className="h-12 w-full rounded-xl border-2 border-amber-500/40 bg-background px-4 font-mono text-base font-extrabold text-amber-500 outline-none focus:border-amber-500"
+                            />
+                          </div>
+
+                          <div className="flex flex-col gap-1.5">
+                            <div className="flex h-6 items-center">
+                              <label className="inline-flex items-center gap-1 truncate text-xs font-bold text-sky-400">
+                                <Truck className="size-3.5 shrink-0" />
+                                <span>{lang === "my" ? "+ ပို့ခ / တင်ချခ" : "+ Extra Charges"}</span>
+                              </label>
+                            </div>
+                            <input
+                              type="number"
+                              min="0"
+                              placeholder="0"
+                              value={extraCharges}
+                              onChange={(e) => setExtraCharges(e.target.value)}
+                              className="h-12 w-full rounded-xl border-2 border-sky-500/40 bg-background px-4 font-mono text-base font-extrabold text-sky-400 outline-none focus:border-sky-500"
+                            />
+                          </div>
+                        </div>
+
+                        {/* ၅။ ဝယ်သူပေးငွေ (Cash Received + Quick Cash Buttons) */}
+                        {posPayType === "CASH" && (
+                          <div className="space-y-3 rounded-2xl border bg-background/60 p-4">
+                            <div className="flex items-center justify-between">
+                              <label className="text-xs font-extrabold text-foreground">
+                                {lang === "my" ? "ဝယ်သူပေးငွေ (Cash Received)" : "Cash Received (MMK)"}
+                              </label>
+                              {paidVal > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => setCashReceived("")}
+                                  className="cursor-pointer rounded-lg border border-rose-500/40 bg-rose-500/15 px-2.5 py-1 text-xs font-extrabold text-rose-500 transition hover:bg-rose-500 hover:text-white"
+                                >
+                                  {lang === "my" ? "ပြန်ဖျက်မည်" : "Clear"}
+                                </button>
+                              )}
+                            </div>
+
+                            <div className="relative flex items-center">
+                              <input
+                                type="text"
+                                inputMode="numeric"
+                                placeholder="0"
+                                value={
+                                  cashReceived ? Number(cashReceived).toLocaleString("en-US") : ""
+                                }
+                                onChange={(e) => {
+                                  const rawDigits = e.target.value.replace(/[^0-9]/g, "");
+                                  setCashReceived(rawDigits);
+                                }}
+                                className="h-14 w-full rounded-xl border-2 border-emerald-500/40 bg-background pr-12 pl-4 font-mono text-xl font-black text-foreground outline-none focus:border-emerald-500"
+                              />
+                              <span className="pointer-events-none absolute right-4 text-sm font-extrabold text-muted-foreground">
+                                Ks
+                              </span>
+                            </div>
+
+                            {/* Quick Cash ခလုတ်ကြီးများ */}
+                            <div className="grid grid-cols-4 gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setCashReceived(String(netTotal))}
+                                className="h-10 cursor-pointer rounded-xl border border-emerald-500/40 bg-emerald-500/15 text-xs font-extrabold text-emerald-400 transition hover:bg-emerald-500 hover:text-zinc-950"
+                              >
+                                {lang === "my" ? "ကွက်တိ" : "Exact"}
+                              </button>
+                              {[10000, 50000, 100000].map((amt) => (
+                                <button
+                                  key={amt}
+                                  type="button"
+                                  onClick={() => setCashReceived(String(paidVal + amt))}
+                                  className="h-10 cursor-pointer rounded-xl border bg-background font-mono text-xs font-extrabold text-foreground transition hover:bg-secondary"
+                                >
+                                  +{amt.toLocaleString()}
+                                </button>
+                              ))}
+                            </div>
+
+                            {paidVal > 0 && (
+                              <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5">
+                                <span className="text-xs font-extrabold text-emerald-400">
+                                  {lang === "my" ? "ပြန်အမ်းငွေ (Change):" : "Change Due:"}
+                                </span>
+                                <span className="font-mono text-lg font-black text-emerald-400">
+                                  {money(changeDue, lang)}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      /* ONLINE CHECKOUT FORM */
+                      <div className="space-y-3.5">
+                        <div className="relative flex items-center">
+                          <User className="pointer-events-none absolute left-3.5 size-4 text-muted-foreground" />
+                          <input
+                            type="text"
+                            required
+                            placeholder={lang === "my" ? "အမည် အပြည့်အစုံ *" : "Full Name *"}
+                            value={customerName}
+                            onChange={(e) => setCustomerName(e.target.value)}
+                            className="h-12 w-full rounded-xl border-2 border-border bg-background pr-4 pl-10 text-sm font-semibold outline-none focus:border-emerald-500"
+                          />
+                        </div>
+
+                        <div className="relative flex items-center">
+                          <Phone className="pointer-events-none absolute left-3.5 size-4 text-muted-foreground" />
+                          <input
+                            type="tel"
+                            required
+                            placeholder={lang === "my" ? "ဖုန်းနံပါတ် *" : "Phone Number *"}
+                            value={phone}
+                            onChange={(e) => setPhone(e.target.value)}
+                            className="h-12 w-full rounded-xl border-2 border-border bg-background pr-4 pl-10 font-mono text-sm font-semibold outline-none focus:border-emerald-500"
+                          />
+                        </div>
+
+                        <textarea
+                          required
+                          rows={2}
+                          placeholder={lang === "my" ? "ပို့ဆောင်ရမည့် လိပ်စာ *" : "Delivery Address *"}
+                          value={address}
+                          onChange={(e) => setAddress(e.target.value)}
+                          className="w-full rounded-xl border-2 border-border bg-background p-3.5 text-sm font-semibold outline-none focus:border-emerald-500"
+                        />
+
+                        {/* Online Payment Methods */}
+                        <div className="grid grid-cols-5 gap-1.5 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => setPaymentMethod("COD")}
+                            className={`h-11 cursor-pointer rounded-xl border text-xs font-extrabold transition ${
+                              paymentMethod === "COD"
+                                ? "border-emerald-500 bg-emerald-500 text-zinc-950"
+                                : "bg-background text-foreground hover:bg-secondary"
+                            }`}
+                          >
+                            COD
+                          </button>
+                          {payAccounts.map((acc) => (
                             <button
                               key={acc.id}
                               type="button"
                               onClick={() => setPaymentMethod(acc.id)}
-                              className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs font-extrabold transition ${
-                                isSelected
-                                  ? `${acc.color} ring-2 ring-primary ring-offset-2 ring-offset-background`
-                                  : "border-border bg-background text-foreground hover:border-emerald-500/40 hover:bg-secondary"
+                              className={`h-11 cursor-pointer rounded-xl border text-xs font-extrabold transition ${
+                                paymentMethod === acc.id
+                                  ? acc.color
+                                  : "bg-background text-foreground hover:bg-secondary"
                               }`}
                             >
-                              <div className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white p-0.5 shadow-2xs">
-                                <img
-                                  src={
-                                    acc.logoImage ||
-                                    `/payments/${String(acc.id || "").toLowerCase()}.png`
-                                  }
-                                  alt={acc.label}
-                                  onError={(e) => {
-                                    e.currentTarget.style.display = "none";
-                                    const fallback = e.currentTarget
-                                      .nextElementSibling as HTMLElement;
-                                    if (fallback) fallback.style.display = "flex";
-                                  }}
-                                  className="h-full w-full object-contain"
-                                />
-                                <span
-                                  style={{ display: "none" }}
-                                  className={`h-full w-full items-center justify-center rounded text-[10px] font-black ${acc.badgeBg}`}
-                                >
-                                  {acc.badgeText}
-                                </span>
-                              </div>
-                              <span>{acc.label}</span>
+                              {acc.badgeText}
                             </button>
-                          );
-                        })}
+                          ))}
+                        </div>
 
-                        <button
-                          type="button"
-                          onClick={() => setPaymentMethod("COD")}
-                          className={`col-span-2 flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-extrabold transition ${
-                            paymentMethod === "COD"
-                              ? "border-emerald-600 bg-emerald-600 text-white ring-2 ring-emerald-500 ring-offset-2 ring-offset-background"
-                              : "border-border bg-background text-foreground hover:border-emerald-500/40 hover:bg-secondary"
-                          }`}
-                        >
-                          <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-black">
-                            COD
-                          </span>
-                          <span>
-                            {lang === "my"
-                              ? "အိမ်ရောက်ငွေချေ (Cash on Delivery)"
-                              : "Cash on Delivery"}
-                          </span>
-                        </button>
-                      </div>
-
-                      {/* Large Scan-Ready Digital Pay QR & Slip Upload */}
-                      {paymentMethod !== "COD" && selectedPay && (
-                        <div className="space-y-4 rounded-2xl border border-emerald-500/30 bg-background p-4 shadow-sm">
-                          <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
-                            {/* Large QR Code Box (Scan ဖတ်ရန် ကြီးကြီး) */}
+                        {paymentMethod !== "COD" && selectedPay && (
+                          <div className="mt-3 space-y-3 rounded-2xl border bg-background p-4 text-center">
                             {selectedPay.qrImage ? (
-                              <a
-                                href={selectedPay.qrImage}
-                                target="_blank"
-                                rel="noreferrer"
-                                title={
-                                  lang === "my"
-                                    ? "ပုံအကြီးချဲ့ကြည့်ရန် နှိပ်ပါ"
-                                    : "Click to enlarge QR"
-                                }
-                                className="group flex shrink-0 flex-col items-center gap-1.5 rounded-2xl border border-emerald-500/30 bg-white p-2.5 shadow-sm"
-                              >
-                                <img
-                                  src={selectedPay.qrImage}
-                                  alt={selectedPay.label}
-                                  className="size-44 object-contain transition-transform group-hover:scale-105"
-                                />
-                                <span className="text-[10px] font-bold text-emerald-700">
-                                  {lang === "my" ? "🔍 ချဲ့ကြည့်ရန် နှိပ်ပါ" : "🔍 Click to enlarge"}
-                                </span>
-                              </a>
+                              <img
+                                src={selectedPay.qrImage}
+                                alt={`${selectedPay.label} QR`}
+                                className="mx-auto size-56 rounded-2xl border-2 border-primary/20 bg-white object-contain p-2 shadow-md"
+                              />
                             ) : (
-                              <div className="flex size-44 shrink-0 flex-col items-center justify-center rounded-2xl border border-dashed bg-secondary/40 text-center">
-                                <QrCode className="mb-1.5 size-10 text-muted-foreground" />
-                                <span className="text-xs font-bold text-muted-foreground">
-                                  {selectedPay.label} QR
-                                </span>
+                              <div className="mx-auto flex size-32 flex-col items-center justify-center rounded-xl border border-dashed bg-secondary/30 text-muted-foreground">
+                                <QrCode className="mb-1 size-8" />
+                                <span className="text-xs font-bold">{selectedPay.label} QR</span>
                               </div>
                             )}
 
-                            {/* Wallet Account Info with Brand Logo */}
-                            <div className="min-w-0 flex-1 space-y-2 text-center sm:text-left">
-                              <div className="flex items-center justify-center gap-2 sm:justify-start">
-                                <div className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-white p-0.5">
-                                  <img
-                                    src={
-                                      (selectedPay as any).logoImage ||
-                                      `/payments/${String(selectedPay.id || "").toLowerCase()}.png`
-                                    }
-                                    alt={selectedPay.label}
-                                    onError={(e) => {
-                                      e.currentTarget.style.display = "none";
-                                      const fallback = e.currentTarget
-                                        .nextElementSibling as HTMLElement;
-                                      if (fallback) fallback.style.display = "flex";
-                                    }}
-                                    className="h-full w-full object-contain"
-                                  />
-                                  <span
-                                    style={{ display: "none" }}
-                                    className={`h-full w-full items-center justify-center rounded text-[10px] font-black ${selectedPay.badgeBg}`}
-                                  >
-                                    {selectedPay.badgeText}
-                                  </span>
-                                </div>
-                                <span className="text-sm font-extrabold text-foreground">
-                                  {selectedPay.label}
-                                </span>
-                              </div>
-
-                              <p className="truncate text-xs font-bold text-foreground">
+                            <div>
+                              <p className="text-sm font-extrabold">{selectedPay.label}</p>
+                              <p className="text-xs text-muted-foreground">
                                 {selectedPay.accountName}
                               </p>
-
-                              <div className="flex items-center justify-center gap-1.5 sm:justify-start">
-                                <span className="font-mono text-base font-extrabold text-primary">
+                              <div className="mt-1.5 flex items-center justify-center gap-2">
+                                <span className="font-mono text-sm font-extrabold text-primary">
                                   {selectedPay.accountPhone}
                                 </span>
                                 <button
@@ -1211,41 +1776,28 @@ function CartSheet() {
                                       selectedPay.accountPhone.replace(/\s+/g, ""),
                                     );
                                     toast.success(
-                                      lang === "my"
-                                        ? "ဖုန်းနံပါတ် Copy ကူးပြီးပါပြီ"
-                                        : "Phone number copied!",
+                                      lang === "my" ? "ဖုန်းနံပါတ် Copy ကူးပြီးပါပြီ" : "Copied!",
                                     );
                                   }}
-                                  className="cursor-pointer rounded-lg border bg-secondary p-1.5 hover:bg-primary hover:text-primary-foreground"
-                                  title="Copy Number"
+                                  className="cursor-pointer rounded-lg border p-1.5 hover:bg-secondary"
                                 >
                                   <Copy className="size-3.5" />
                                 </button>
                               </div>
-
-                              <p className="text-xs text-muted-foreground">
-                                {lang === "my" ? "လွှဲရမည့်ပမာဏ:" : "Transfer amount:"}{" "}
-                                <strong className="text-sm text-emerald-500">
-                                  {money(total, lang)}
-                                </strong>
-                              </p>
                             </div>
-                          </div>
 
-                          {/* Slip Upload & Transaction ID */}
-                          <div className="space-y-2.5 border-t pt-3">
-                            <div className="flex items-center justify-between gap-2">
-                              <label className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-primary/50 bg-primary/5 px-3 py-2.5 text-xs font-bold text-primary transition hover:bg-primary/10">
-                                <Upload className="size-3.5" />
+                            <div className="space-y-2.5 pt-1 text-left">
+                              <label className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-emerald-500/50 bg-emerald-500/5 px-3 text-xs font-bold text-primary hover:bg-emerald-500/10">
+                                <Upload className="size-4" />
                                 <span>
                                   {uploadingSlip
                                     ? lang === "my"
                                       ? "ပုံတင်နေပါသည်..."
-                                      : "Uploading slip..."
+                                      : "Uploading..."
                                     : paymentSlipUrl
                                       ? lang === "my"
-                                        ? "ပြေစာပုံ ပြန်ပြောင်းမည်"
-                                        : "Change Slip Image"
+                                        ? "✅ ငွေလွှဲပြေစာ ပုံတင်ပြီးပါပြီ"
+                                        : "✅ Slip Uploaded"
                                       : lang === "my"
                                         ? "ငွေလွှဲပြေစာ (Slip) တင်ရန်"
                                         : "Upload Payment Slip"}
@@ -1257,131 +1809,88 @@ function CartSheet() {
                                   className="hidden"
                                 />
                               </label>
-                              {paymentSlipUrl && (
-                                <img
-                                  src={paymentSlipUrl}
-                                  alt="Slip Preview"
-                                  className="size-11 rounded-xl border object-cover"
-                                />
-                              )}
-                            </div>
+                                                           <input
+                                type="text"
+                                inputMode="numeric"
+                                maxLength={6}
+                                placeholder={
+                                  lang === "my"
+                                    ? "Transaction ID (နောက်ဆုံး ဂဏန်း ၆ လုံး)"
+                                    : "Transaction ID (Last 6 digits)"
+                                }
+                                value={transactionId}
+                                onChange={(e) => {
+                                  const onlyDigits = e.target.value.replace(/[^0-9]/g, "").slice(0, 6);
+                                  setTransactionId(onlyDigits);
+                                }}
+                                className="h-12 w-full rounded-xl border-2 border-border bg-background px-4 font-mono text-sm font-extrabold tracking-widest outline-none focus:border-emerald-500"
+                              />
 
-                            <input
-                              type="text"
-                              placeholder={
-                                lang === "my"
-                                  ? "လုပ်ငန်းစဉ်နံပါတ် / Transaction ID (နောက်ဆုံး ၆ လုံး)"
-                                  : "Transaction ID (Last 6 digits)"
-                              }
-                              value={transactionId}
-                              onChange={(e) => setTransactionId(e.target.value)}
-                              className="h-10 w-full rounded-xl border bg-secondary/30 px-3.5 text-xs outline-none focus:border-emerald-500"
-                            />
+                            </div>
                           </div>
-                        </div>
-                      )}
-                    </div>
-                  </>
-                ) : (
-                  /* In-Store POS Mode */
-                  <div className="space-y-3 rounded-2xl border border-emerald-500/30 bg-emerald-950/15 p-4 text-sm">
-                    <p className="font-extrabold text-emerald-500">
-                      {lang === "my" ? "ဆိုင်တွင်း POS ငွေရှင်းစနစ်" : "In-Store POS Counter"}
-                    </p>
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold text-muted-foreground">
-                        {lang === "my" ? "ပေးငွေ (Cash):" : "Cash Received:"}
-                      </span>
-                      <input
-                        type="number"
-                        placeholder="0"
-                        value={cashReceived}
-                        onChange={(e) => setCashReceived(e.target.value)}
-                        className="w-40 rounded-xl border bg-background px-3 py-2 text-right text-base font-extrabold"
-                      />
-                    </div>
-                    {Number(cashReceived) > 0 && (
-                      <div className="flex items-center justify-between border-t border-border/60 pt-2.5">
-                        <span className="font-semibold text-muted-foreground">
-                          {lang === "my" ? "ပြန်အမ်းငွေ:" : "Change Due:"}
-                        </span>
-                        <span
-                          className={`text-lg font-extrabold ${
-                            changeDue >= 0 ? "text-emerald-500" : "text-red-500"
-                          }`}
-                        >
-                          {changeDue >= 0
-                            ? money(changeDue, lang)
-                            : lang === "my"
-                              ? "ငွေမလောက်ပါ"
-                              : "Insufficient cash"}
-                        </span>
+                        )}
                       </div>
                     )}
-                  </div>
-                )}
-              </div>
 
-              <Button
-                type="submit"
-                className="mt-5 h-12 w-full cursor-pointer rounded-2xl text-base font-extrabold shadow-lg"
-                disabled={lines.length === 0 || ordering || uploadingSlip}
-              >
-                {ordering
-                  ? lang === "my"
-                    ? "လုပ်ဆောင်နေပါသည်..."
-                    : "Processing..."
-                  : canUsePos && mode === "POS"
-                    ? lang === "my"
-                      ? "ငွေရှင်းပြီး Slip ထုတ်မည်"
-                      : "Complete POS Sale & Print Slip"
-                    : paymentMethod === "COD"
-                      ? lang === "my"
-                        ? "အိမ်ရောက်ငွေချေဖြင့် အော်ဒါတင်မည်"
-                        : "Place COD Order"
-                      : lang === "my"
-                        ? `${selectedPay?.label || ""} ဖြင့် အော်ဒါအတည်ပြုမည်`
-                        : `Confirm Order with ${selectedPay?.label || ""}`}
-              </Button>
+                    {/* ၆။ ငွေရှင်းပြီး ပြေစာထုတ်မည် (Submit Button အကြီးကြီး) */}
+                    <Button
+                      type="submit"
+                      disabled={uploadingSlip || lines.length === 0}
+                      className="mt-5 flex h-14 w-full cursor-pointer items-center justify-center gap-2.5 rounded-2xl bg-emerald-500 text-base font-black text-zinc-950 shadow-lg transition hover:bg-emerald-400 disabled:opacity-50"
+                    >
+                      <Printer className="size-5" />
+                      <span>
+                        {uploadingSlip
+                          ? lang === "my"
+                            ? "ပုံတင်နေပါသည်..."
+                            : "Uploading..."
+                          : isPosActive
+                            ? lang === "my"
+                              ? `ငွေရှင်းပြီး ပြေစာထုတ်မည် (${money(netTotal, lang)})`
+                              : `Complete Sale (${money(netTotal, lang)})`
+                            : lang === "my"
+                              ? `အော်ဒါတင်မည် (${money(netTotal, lang)})`
+                              : `Place Order (${money(netTotal, lang)})`}
+                      </span>
+                    </Button>
+                  </div>
+                );
+              })()}
             </form>
           </div>
         )}
       </DialogContent>
     </Dialog>
-
   );
 }
-
-
-
-
-
 
 export function SiteHeader() {
   const { t, lang, setLang } = useLang();
   const { user, isAdmin } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const link =
-    "rounded-lg px-3 py-1.5 text-sm font-medium text-muted-foreground transition hover:bg-secondary/60 hover:text-foreground";
+    "shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold text-muted-foreground transition hover:bg-secondary/60 hover:text-foreground";
   const active = {
     className:
-      "rounded-lg px-3 py-1.5 text-sm font-semibold bg-secondary text-secondary-foreground",
+      "shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-bold bg-primary/15 text-primary",
   };
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
       <Ticker />
-      <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-               <Link
+
+      {/* 1. အပေါ်တန်း: Logo နှင့် ညာဘက် ခလုတ်များ */}
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
+        <Link
           to="/"
-          className="flex shrink-0 items-center gap-2.5 font-display text-xl font-bold text-primary"
+          className="flex shrink-0 items-center gap-2 font-display text-lg font-extrabold text-primary sm:text-xl"
         >
           <BrandLogo className="size-9" />
-          <span className="hidden sm:inline">{t("brand")}</span>
+          <span className="truncate">{t("brand")}</span>
         </Link>
 
-
-        <nav className="flex min-w-0 flex-1 gap-1 overflow-x-auto">
+        {/* Desktop Menu (ကွန်ပျူတာတွင် အလယ်၌ တစ်တန်းတည်း ပြမည်) */}
+        <nav className="hidden items-center gap-1 md:flex">
           <Link to="/store" className={link} activeProps={active}>
             {t("store")}
           </Link>
@@ -1392,50 +1901,76 @@ export function SiteHeader() {
             {lang === "my" ? "အသုံးပြုနည်း" : "Guide"}
           </Link>
         </nav>
-        {isAdmin && (
+
+        {/* ညာဘက် ခလုတ်များ */}
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {isAdmin && (
+            <Button
+              asChild
+              size="sm"
+              className="h-9 shrink-0 rounded-full bg-emerald-600 px-3 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-500"
+            >
+              <Link to="/admin" className="flex items-center gap-1">
+                <ShieldCheck className="size-3.5" />
+                <span className="hidden sm:inline">{lang === "my" ? "Admin စနစ်" : "Admin"}</span>
+              </Link>
+            </Button>
+          )}
+
           <Button
             asChild
+            variant={user ? "secondary" : "outline"}
             size="sm"
-            className="shrink-0 rounded-full bg-emerald-600 px-3.5 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-500"
+            className="h-9 shrink-0 rounded-full px-3"
           >
-            <Link to="/admin" className="flex items-center gap-1.5">
-              <ShieldCheck className="size-3.5" />
-              <span>{lang === "my" ? "Admin စနစ်" : "Admin Panel"}</span>
+            <Link to="/account" className="flex items-center gap-1.5">
+              {user?.role === "broker" ? (
+                <Store className="size-3.5 text-amber-600 dark:text-amber-400" />
+              ) : (
+                <User className="size-3.5 text-primary" />
+              )}
+              <span className="max-w-[75px] truncate text-xs font-bold sm:max-w-[110px]">
+                {user ? user.fullName : lang === "my" ? "အကောင့်" : "Account"}
+              </span>
             </Link>
           </Button>
-        )}
 
-        <Button
-          asChild
-          variant={user ? "secondary" : "outline"}
-          size="sm"
-          className="shrink-0 rounded-full px-3.5"
-        >
-          <Link to="/account" className="flex items-center gap-1.5">
-            {user?.role === "broker" ? (
-              <Store className="size-3.5 text-amber-600 dark:text-amber-400" />
-            ) : (
-              <User className="size-3.5 text-primary" />
-            )}
-            <span className="max-w-[100px] truncate text-xs font-semibold">
-              {user ? user.fullName : lang === "my" ? "အကောင့်" : "Account"}
-            </span>
-          </Link>
-        </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-9 shrink-0"
+            onClick={toggleTheme}
+            aria-label="Toggle theme"
+          >
+            {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+          </Button>
 
-        <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label="Toggle theme">
-          {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setLang(lang === "en" ? "my" : "en")}
-          aria-label="Switch language"
-        >
-          {lang === "en" ? "မြန်မာ" : "EN"}
-        </Button>
-        <CartSheet />
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-9 shrink-0 px-2 text-xs font-bold"
+            onClick={() => setLang(lang === "en" ? "my" : "en")}
+            aria-label="Switch language"
+          >
+            {lang === "en" ? "မြန်မာ" : "EN"}
+          </Button>
+
+          <CartSheet />
+        </div>
       </div>
+
+      {/* 2. ဖုန်းမျက်နှာပြင်အတွက် သီးသန့် Menu Bar (စာလုံးများ ပြတ်တောက်မနေဘဲ တစ်တန်းတည်း ပြမည်) */}
+      <nav className="flex items-center gap-1.5 overflow-x-auto border-t bg-secondary/20 px-3 py-1.5 md:hidden">
+        <Link to="/store" className={link} activeProps={active}>
+          {t("store")}
+        </Link>
+        <Link to="/market" className={link} activeProps={active}>
+          {t("market")}
+        </Link>
+        <Link to="/guide" className={link} activeProps={active}>
+          {lang === "my" ? "အသုံးပြုနည်း" : "Guide"}
+        </Link>
+      </nav>
     </header>
   );
 }

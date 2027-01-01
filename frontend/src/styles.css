@@ -117,33 +117,28 @@
 
 
 .dark {
-  --background: oklch(0.15 0.018 160);
-  --foreground: oklch(0.96 0.01 155);
-  --card: oklch(0.2 0.022 160);
-  --card-foreground: oklch(0.96 0.01 155);
-  --popover: oklch(0.2 0.022 160);
-  --popover-foreground: oklch(0.96 0.01 155);
-  --primary: oklch(0.72 0.16 155);
-  --primary-foreground: oklch(0.16 0.03 160);
-  --secondary: oklch(0.25 0.028 160);
-  --secondary-foreground: oklch(0.92 0.015 155);
-  --muted: oklch(0.23 0.022 160);
-  --muted-foreground: oklch(0.7 0.025 155);
-  --accent: oklch(0.78 0.15 85);
-  --accent-foreground: oklch(0.2 0.04 75);
-  --destructive: oklch(0.62 0.22 25);
-  --destructive-foreground: oklch(0.98 0.005 0);
-  --border: oklch(0.3 0.03 160);
-  --input: oklch(0.27 0.028 160);
-  --ring: oklch(0.72 0.16 155);
-   --border: oklch(0.3 0.03 160);
-  --input: oklch(0.27 0.028 160);
-  --ring: oklch(0.72 0.16 155);
-  --up: oklch(0.95 0.15 95);
-  --down: oklch(0.45 0.22 25);
+  --background: oklch(0.13 0.015 160);
+  --foreground: oklch(0.985 0.005 155);
+  --card: oklch(0.18 0.02 160);
+  --card-foreground: oklch(0.985 0.005 155);
+  --popover: oklch(0.18 0.02 160);
+  --popover-foreground: oklch(0.985 0.005 155);
+  --primary: oklch(0.74 0.18 150);
+  --primary-foreground: oklch(0.13 0.02 160);
+  --secondary: oklch(0.24 0.028 160);
+  --secondary-foreground: oklch(0.96 0.01 155);
+  --muted: oklch(0.22 0.022 160);
+  --muted-foreground: oklch(0.78 0.02 155);
+  --accent: oklch(0.82 0.16 85);
+  --accent-foreground: oklch(0.16 0.03 75);
+  --destructive: oklch(0.64 0.23 25);
+  --destructive-foreground: oklch(0.99 0.005 0);
+  --border: oklch(0.32 0.03 160);
+  --input: oklch(0.26 0.028 160);
+  --ring: oklch(0.74 0.18 150);
+  --up: oklch(0.85 0.18 145);
+  --down: oklch(0.65 0.22 25);
 }
-
-
 
 @layer base {
   * {
@@ -153,6 +148,7 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+    -webkit-font-smoothing: antialiased;
   }
 }
 
@@ -162,9 +158,23 @@
     linear-gradient(160deg, var(--secondary), var(--background) 70%);
 }
 @keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-.ticker-track { animation: ticker 50s linear infinite; }
+.ticker-track { animation: ticker 95s linear infinite; }
 .ticker-track[data-paused="true"] { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .ticker-track { animation: none; } }
 
-html:lang(my) body { line-height: 1.85; }
-html:lang(my) h1, html:lang(my) h2, html:lang(my) h3 { line-height: 1.6; }
+
+/* Language နှစ်ခုလုံး (EN / MY) အတွက် အခြေခံ စာလုံးနှင့် UI အရွယ်အစား မြှင့်တင်ခြင်း */
+html {
+  font-size: 18px;
+}
+
+/* မြန်မာစာလုံးများ ဖုန်းတွင် ကြည်လင်ပြတ်သားစွာ ဖတ်ရှုနိုင်ရန် */
+html:lang(my) {
+  font-size: 18.5px;
+}
+html:lang(my) body {
+  line-height: 1.85;
+}
+html:lang(my) h1, html:lang(my) h2, html:lang(my) h3 {
+  line-height: 1.55;
+}
